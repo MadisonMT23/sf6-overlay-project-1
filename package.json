@@ -1,0 +1,44 @@
+{
+  "name": "sf6-overlay-project",
+  "version": "1.0.0",
+  "description": "Street Fighter 6 streaming overlay with drag-and-drop functionality",
+  "main": "script.js",
+  "scripts": {
+    "test": "node run-tests.js",
+    "test:headed": "npx playwright test --headed",
+    "test:debug": "npx playwright test --debug",
+    "test:ui": "npx playwright test --ui",
+    "test:visual": "npx playwright test tests/visual-regression.spec.js --project=visual-regression",
+    "test:obs": "npx playwright test tests/obs-compatibility.spec.js",
+    "test:drag": "npx playwright test tests/drag-functionality.spec.js",
+    "test:setup": "npx playwright install",
+    "test:cleanup": "rimraf test-results screenshots reports",
+    "serve": "node test-server.js",
+    "dev": "node test-server.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.40.0",
+    "rimraf": "^5.0.5"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/user/sf6-overlay-project.git"
+  },
+  "keywords": [
+    "street-fighter-6",
+    "overlay",
+    "streaming",
+    "obs",
+    "drag-and-drop",
+    "playwright",
+    "testing"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "puppeteer": "^24.17.0"
+  }
+}

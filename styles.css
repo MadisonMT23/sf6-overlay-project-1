@@ -1,0 +1,1605 @@
+/* CSS Reset and Base Styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* CSS Custom Properties for Easy Customization */
+:root {
+    /* Colors */
+    --primary-blue: #1e3a8a;
+    --primary-red: #dc2626;
+    --accent-gold: #fbbf24;
+    --text-white: #ffffff;
+    --text-dark: #1f2937;
+    --background-overlay: rgba(0, 0, 0, 0.8);
+    --background-transparent: transparent;
+    
+    /* Dimensions - Optimized for 1920x1080 */
+    --nameplate-width: 400px;
+    --nameplate-height: 70px;
+    --scoreplate-width: 100px;
+    --scoreplate-height: 70px;
+    --round-plate-width: 500px;
+    --round-plate-height: 70px;
+    
+    /* Transform Values */
+    --skew-angle: -15deg;
+    --hover-scale: 1.05;
+    
+    /* Typography - Optimized for 1920x1080 */
+    --font-main: 'Arial', 'Helvetica', sans-serif;
+    --font-size-name: 22px;
+    --font-size-score: 28px;
+    --font-size-round: 18px;
+    --font-weight-bold: 700;
+    --font-weight-normal: 400;
+    
+    /* Spacing - Optimized for 1920x1080 */
+    --gap-large: 60px;
+    --gap-medium: 30px;
+    --gap-small: 15px;
+    
+    /* Z-index Layers */
+    --z-background: 1;
+    --z-content: 10;
+    --z-overlay: 100;
+    --z-dragging: 1000;
+    --z-resize-handle: 1100;
+    --z-control-panel: 2000;
+    
+    /* Gradient Color Stops for Player Nameplates */
+    --player1-grad-start: #1e3a8a;
+    --player1-grad-stop: #2563eb;
+    --player2-grad-start: #dc2626;
+    --player2-grad-stop: #ef4444;
+    
+    /* Score Plate Gradient Colors */
+    --scoreplate-grad-start: #2a2a2a;
+    --scoreplate-grad-stop: #000000;
+    
+    /* Round Plate Gradient Colors */
+    --roundplate-grad-start: #fbbf24;
+    --roundplate-grad-stop: #f59e0b;
+    
+    /* Round Text Color */
+    --round-text-color: #1f2937;
+    
+    /* Border Colors */
+    --border-accent: #fbbf24;
+    --border-hover: #fde047;
+    
+    /* Drag-related Properties */
+    --drag-opacity: 0.8;
+    --drag-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+    
+    /* New functionality properties */
+    --grid-size: 20px;
+    --snap-enabled: 0;
+    --alignment-gap: 10px;
+    --guide-color: rgba(251, 191, 36, 0.6);
+}
+
+/* Body and HTML Base Styles - Optimized for 1920x1080 */
+html, body {
+    height: 1080px;
+    width: 1920px;
+    background: var(--background-transparent);
+    font-family: var(--font-main);
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+}
+
+/* Main Overlay Container - CSS Grid Layout - 1920x1080 */
+.overlay-container {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-areas: 
+        "player1 round player2";
+    height: 1080px;
+    width: 1920px;
+    padding: var(--gap-large);
+    gap: var(--gap-large);
+    position: relative;
+    z-index: var(--z-content);
+    align-items: start;
+}
+
+/* Players Section - Now spans full grid, no longer needed */
+.players-section {
+    display: contents; /* This makes the children participate in the parent grid */
+}
+
+/* Individual Player Container */
+.player-container {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-small);
+    transition: transform 0.3s ease;
+    justify-self: center;
+}
+
+/* Player 1 positioned in left grid area - nameplate left, score right */
+.player-container.player-1 {
+    grid-area: player1;
+    flex-direction: row;
+}
+
+/* Player 2 positioned in right grid area - score left, nameplate right */
+.player-container.player-2 {
+    grid-area: player2;
+    flex-direction: row-reverse;
+}
+
+/* Removed container hover scaling to prevent duplicate image effects */
+/* .player-container:hover {
+    transform: scale(var(--hover-scale));
+} */
+
+/* Player Nameplate - Parallelogram Shape */
+.player-nameplate {
+    width: var(--nameplate-width);
+    height: var(--nameplate-height);
+    background: linear-gradient(135deg, var(--player1-grad-start), var(--player1-grad-stop));
+    --extra-transform: skew(var(--skew-angle));
+    display: flex;
+    position: absolute;
+    cursor: move;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--border-accent);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    transition: all 0.3s ease;
+}
+
+.player-2 .player-nameplate {
+    background: linear-gradient(135deg, var(--player2-grad-start), var(--player2-grad-stop));
+    --extra-transform: skew(calc(-1 * var(--skew-angle)));
+}
+
+.player-nameplate:hover {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    border-color: var(--border-hover);
+    /* Simplified hover - removed scaling to prevent conflicts */
+    --extra-transform: skew(var(--skew-angle));
+}
+
+.player-2 .player-nameplate:hover {
+    /* Simplified hover - removed scaling to prevent conflicts */
+    --extra-transform: skew(calc(-1 * var(--skew-angle)));
+}
+
+/* Player Name Text */
+.player-name {
+    color: var(--text-white);
+    font-size: var(--font-size-name);
+    font-weight: var(--font-weight-bold);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+    transform: skew(calc(-1 * var(--skew-angle)));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 280px;
+}
+
+.player-2 .player-name {
+    transform: skew(var(--skew-angle));
+}
+
+/* Score Plate - Smaller Parallelogram */
+.score-plate {
+    width: var(--scoreplate-width);
+    height: var(--scoreplate-height);
+    background: linear-gradient(135deg, var(--scoreplate-grad-start), var(--scoreplate-grad-stop));
+    --extra-transform: skew(var(--skew-angle));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--border-accent);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+    transition: all 0.3s ease;
+}
+
+.player-2 .score-plate {
+    --extra-transform: skew(calc(-1 * var(--skew-angle)));
+}
+
+.score-plate:hover {
+    background: linear-gradient(135deg, var(--scoreplate-grad-stop), var(--scoreplate-grad-start));
+    /* Simplified hover - removed scaling to prevent erratic movement */
+    --extra-transform: skew(var(--skew-angle));
+}
+
+.player-2 .score-plate:hover {
+    /* Simplified hover - removed scaling to prevent erratic movement */
+    --extra-transform: skew(calc(-1 * var(--skew-angle)));
+}
+
+/* Score Text */
+.score {
+    color: var(--text-white);
+    font-size: var(--font-size-score);
+    font-weight: var(--font-weight-bold);
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+    transform: skew(calc(-1 * var(--skew-angle)));
+}
+
+.player-2 .score {
+    transform: skew(var(--skew-angle));
+}
+
+/* Round Section */
+.round-section {
+    grid-area: round;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    justify-self: center;
+}
+
+/* Round/Match Nameplate - Symmetric Trapezoid Shape */
+.round-nameplate {
+    width: var(--round-plate-width);
+    height: var(--round-plate-height);
+    background: linear-gradient(135deg, var(--roundplate-grad-start), var(--roundplate-grad-stop));
+    clip-path: polygon(3.8% 0%, 96.2% 0%, 100% 100%, 0% 100%);
+    --extra-transform: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    cursor: move;
+    gap: 4px;
+    border: 3px solid var(--text-white);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    transition: all 0.3s ease;
+    z-index: var(--z-overlay);
+}
+
+.round-nameplate:hover {
+    /* Removed --drag-y modification to prevent unwanted positioning */
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    background: linear-gradient(135deg, var(--roundplate-grad-stop), var(--roundplate-grad-start));
+}
+
+/* Round Text Styling */
+.round-text {
+    color: var(--round-text-color);
+    font-size: calc(var(--font-size-round) + 4px);
+    font-weight: var(--font-weight-bold);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.8);
+}
+
+.match-text {
+    color: var(--round-text-color);
+    font-size: var(--font-size-round);
+    font-weight: var(--font-weight-normal);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.6);
+}
+
+/* Responsive Design - Optimized for 1920x1080 form factor */
+/* Fallback for smaller displays that need to scale down */
+@media (max-width: 1920px) and (max-height: 1080px) {
+    html, body, .overlay-container {
+        transform-origin: top left;
+        transform: scale(calc(min(100vw / 1920, 100vh / 1080)));
+    }
+}
+
+/* Compact mode for significantly smaller displays */
+@media (max-width: 1280px) {
+    :root {
+        --nameplate-width: 320px;
+        --nameplate-height: 60px;
+        --scoreplate-width: 80px;
+        --scoreplate-height: 60px;
+        --round-plate-width: 400px;
+        --round-plate-height: 60px;
+        --font-size-name: 18px;
+        --font-size-score: 24px;
+        --font-size-round: 16px;
+        --gap-large: 40px;
+        --gap-medium: 20px;
+        --gap-small: 10px;
+    }
+    
+    /* Stack vertically on very small screens */
+    .overlay-container {
+        grid-template-columns: 1fr;
+        grid-template-areas: 
+            "player1"
+            "round"
+            "player2";
+        gap: var(--gap-medium);
+    }
+    
+    /* Reset player containers to vertical layout on small screens */
+    .player-container.player-1,
+    .player-container.player-2 {
+        flex-direction: column;
+    }
+}
+
+/* Animation Keyframes for Visual Polish */
+@keyframes glow {
+    0%, 100% {
+        box-shadow: 0 0 5px var(--accent-gold);
+    }
+    50% {
+        box-shadow: 0 0 20px var(--accent-gold), 0 0 30px var(--accent-gold);
+    }
+}
+
+/* Additional Hover Effects for Enhanced Visual Feedback - DISABLED to prevent conflicts */
+/* .player-nameplate:hover,
+.score-plate:hover {
+    animation: glow 2s ease-in-out infinite;
+} */
+
+/* Round nameplate hover animation without conflicting with transform - DISABLED */
+/* .round-nameplate:hover {
+    animation: glow 2s ease-in-out infinite;
+} */
+
+/* Accessibility Improvements */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* Drag Functionality Styles */
+.draggable {
+    cursor: move;
+    transition: all 0.2s ease;
+    /* Positioning handled by left/top in JavaScript, only apply extra transforms like skew */
+    transform: var(--extra-transform, none);
+}
+
+.draggable:hover {
+    cursor: grab;
+}
+
+.draggable:active {
+    cursor: grabbing;
+}
+
+/* Dragging styles are now enhanced and defined in the new visual feedback section below */
+
+/* Prevent interaction with non-dragging elements during drag */
+body.dragging-active .draggable:not(.dragging) {
+    pointer-events: none;
+}
+
+/* Additional fixes for drag visual issues */
+.draggable {
+    transform-style: preserve-3d;
+    will-change: transform;
+}
+
+/* Ensure transforms don't conflict during drag operations */
+body.dragging-active * {
+    pointer-events: none;
+}
+
+body.dragging-active .dragging {
+    pointer-events: auto;
+}
+
+/* Smooth positioning transitions when not dragging */
+.draggable:not(.dragging) {
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), 
+                opacity 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+/* Prevent transform conflicts during state changes */
+.draggable.dragging * {
+    transition: none !important;
+}
+
+/* Ensure clip-path is preserved for round nameplate */
+.round-nameplate {
+    clip-path: polygon(3.8% 0%, 96.2% 0%, 100% 100%, 0% 100%) !important;
+}
+
+/* Support for absolute positioned elements */
+.overlay-container {
+    position: relative;
+}
+
+/* Initial positioning for draggable elements - handled by drag system */
+
+/* Draggable elements use left/top positioning managed by JavaScript */
+
+/* Removed position:fixed override since we now use absolute positioning */
+
+/* OBS Optimization */
+body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+
+/* Ensure proper rendering in OBS Browser Source */
+.overlay-container {
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: crisp-edges;
+}
+
+/* Resize Functionality Styles */
+.resizable {
+    position: relative;
+}
+
+.resize-handle {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background: var(--border-accent);
+    border: 1px solid var(--text-white);
+    border-radius: 2px;
+    opacity: 0;
+    z-index: var(--z-resize-handle);
+    cursor: nw-resize;
+    transition: opacity 0.2s ease;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.resize-handle:hover {
+    background: var(--border-hover);
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
+}
+
+.resize-handle.top-left {
+    top: -5px;
+    left: -5px;
+    cursor: nw-resize;
+}
+
+.resize-handle.top-right {
+    top: -5px;
+    right: -5px;
+    cursor: ne-resize;
+}
+
+.resize-handle.bottom-left {
+    bottom: -5px;
+    left: -5px;
+    cursor: sw-resize;
+}
+
+.resize-handle.bottom-right {
+    bottom: -5px;
+    right: -5px;
+    cursor: se-resize;
+}
+
+.resizable:hover .resize-handle {
+    opacity: 1;
+}
+
+.resizing {
+    outline: 2px solid var(--border-hover);
+    outline-offset: 2px;
+}
+
+/* Control Panel Styles */
+.control-panel {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    width: 300px;
+    background: rgba(31, 41, 55, 0.95);
+    border: 2px solid var(--border-accent);
+    border-radius: 12px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+    z-index: var(--z-control-panel);
+    font-family: var(--font-main);
+    backdrop-filter: blur(10px);
+    transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.control-panel.collapsed {
+    transform: translateX(calc(100% - 40px));
+}
+
+.control-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: var(--border-accent);
+    color: var(--text-dark);
+    font-weight: var(--font-weight-bold);
+    border-radius: 10px 10px 0 0;
+    cursor: pointer;
+    user-select: none;
+}
+
+.control-panel-toggle {
+    background: none;
+    border: none;
+    color: var(--text-dark);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    transition: background 0.2s ease;
+}
+
+.control-panel-toggle:hover {
+    background: rgba(0, 0, 0, 0.1);
+}
+
+.control-panel-content {
+    padding: 16px;
+    max-height: 70vh;
+    overflow-y: auto;
+    color: var(--text-white);
+}
+
+.control-group {
+    margin-bottom: 20px;
+}
+
+.control-group:last-child {
+    margin-bottom: 0;
+}
+
+.control-group-title {
+    font-size: 14px;
+    font-weight: var(--font-weight-bold);
+    color: var(--border-accent);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.form-row {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 12px;
+}
+
+.form-row:last-child {
+    margin-bottom: 0;
+}
+
+.form-label {
+    font-size: 12px;
+    color: #d1d5db;
+    margin-bottom: 4px;
+    font-weight: var(--font-weight-normal);
+}
+
+.form-input {
+    padding: 6px 8px;
+    border: 1px solid #4b5563;
+    border-radius: 4px;
+    background: #374151;
+    color: var(--text-white);
+    font-size: 12px;
+    font-family: var(--font-main);
+    transition: border-color 0.2s ease;
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: var(--border-accent);
+}
+
+.form-input[type="color"] {
+    height: 32px;
+    padding: 2px;
+    cursor: pointer;
+}
+
+.form-input[type="range"] {
+    padding: 0;
+    height: 6px;
+    background: #4b5563;
+    border: none;
+    border-radius: 3px;
+    outline: none;
+    cursor: pointer;
+}
+
+.form-input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--border-accent);
+    cursor: pointer;
+    border: 2px solid var(--text-white);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.form-input[type="range"]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--border-accent);
+    cursor: pointer;
+    border: 2px solid var(--text-white);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.range-value {
+    font-size: 11px;
+    color: #9ca3af;
+    text-align: center;
+    margin-top: 2px;
+}
+
+select.form-input {
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 8px center;
+    background-repeat: no-repeat;
+    background-size: 16px;
+    padding-right: 32px;
+}
+
+/* Visual feedback styles for enhanced drag operations */
+.drag-guides {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: var(--z-overlay);
+    display: none;
+}
+
+.snap-grid-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: calc(var(--z-overlay) - 1);
+    display: none;
+    background-image: 
+        repeating-linear-gradient(
+            0deg,
+            var(--guide-color) 0px,
+            var(--guide-color) 1px,
+            transparent 1px,
+            transparent var(--grid-size)
+        ),
+        repeating-linear-gradient(
+            90deg,
+            var(--guide-color) 0px,
+            var(--guide-color) 1px,
+            transparent 1px,
+            transparent var(--grid-size)
+        );
+}
+
+.alignment-preview {
+    border: 2px dashed var(--guide-color) !important;
+    background: rgba(251, 191, 36, 0.1) !important;
+}
+
+.snap-active {
+    border: 2px solid var(--border-hover) !important;
+    box-shadow: 0 0 10px var(--border-hover) !important;
+}
+
+.alignment-target {
+    border: 2px solid rgba(251, 191, 36, 0.8) !important;
+    box-shadow: 0 0 15px rgba(251, 191, 36, 0.5) !important;
+}
+
+.configuration-loading {
+    opacity: 0.6;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+/* Enhanced dragging styles with additional visual feedback */
+.dragging {
+    /* Removed opacity to prevent translucent effect */
+    /* opacity: var(--drag-opacity) !important; */
+    z-index: var(--z-dragging) !important;
+    box-shadow: var(--drag-shadow) !important;
+    transform-origin: center center !important;
+    transition: none !important;
+    will-change: transform !important;
+    backface-visibility: hidden !important;
+    border: 2px solid var(--border-hover) !important;
+}
+
+@keyframes pulseDrag {
+    0%, 100% {
+        box-shadow: var(--drag-shadow), 0 0 0 0 rgba(251, 191, 36, 0.7);
+    }
+    50% {
+        box-shadow: var(--drag-shadow), 0 0 0 10px rgba(251, 191, 36, 0);
+    }
+}
+
+/* Grid overlay specific styling */
+#gridOverlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: calc(var(--z-overlay) - 1);
+    display: none;
+    background-image: 
+        repeating-linear-gradient(
+            0deg,
+            var(--guide-color) 0px,
+            var(--guide-color) 1px,
+            transparent 1px,
+            transparent var(--grid-size)
+        ),
+        repeating-linear-gradient(
+            90deg,
+            var(--guide-color) 0px,
+            var(--guide-color) 1px,
+            transparent 1px,
+            transparent var(--grid-size)
+        );
+}
+
+.alignment-guides {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: var(--z-overlay);
+    display: none;
+}
+
+.guide {
+    position: absolute;
+    pointer-events: none;
+}
+
+.guide.vertical-center, .guide.horizontal-center {
+    background: var(--guide-color) !important;
+}
+
+.guide.edge-guide {
+    background: rgba(251, 191, 36, 0.3) !important;
+}
+
+/* Enhanced existing drag classes with improved feedback */
+.player-nameplate.dragging {
+    border-color: #fde047;
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    --extra-transform: skew(var(--skew-angle));
+}
+
+.player-2 .player-nameplate.dragging {
+    background: linear-gradient(135deg, #f87171, #dc2626);
+    --extra-transform: skew(calc(-1 * var(--skew-angle)));
+}
+
+.score-plate.dragging {
+    background: linear-gradient(135deg, var(--scoreplate-grad-stop), var(--scoreplate-grad-start));
+    border-color: #fde047;
+    --extra-transform: skew(var(--skew-angle));
+}
+
+.player-2 .score-plate.dragging {
+    --extra-transform: skew(calc(-1 * var(--skew-angle)));
+}
+
+.round-nameplate.dragging {
+    background: linear-gradient(135deg, var(--roundplate-grad-stop), var(--roundplate-grad-start));
+    border-color: var(--text-white);
+    clip-path: polygon(3.8% 0%, 96.2% 0%, 100% 100%, 0% 100%);
+    --extra-transform: none;
+}
+
+/* Responsive considerations for new visual elements */
+@media (max-width: 1920px) and (max-height: 1080px) {
+    .snap-grid-overlay,
+    #gridOverlay,
+    .alignment-guides {
+        transform-origin: top left;
+        transform: scale(calc(min(100vw / 1920, 100vh / 1080)));
+    }
+}
+
+@media (max-width: 1280px) {
+    :root {
+        --grid-size: 15px;
+        --alignment-gap: 8px;
+    }
+}
+
+/* Hide control panel from OBS capture */
+@media screen and (max-width: 1px) {
+    .control-panel {
+        display: none;
+    }
+}
+
+/* ================================
+   DRAG TEST FRAMEWORK STYLES
+   ================================ */
+
+/* Test Framework Variables */
+:root {
+    /* Test Framework Colors */
+    --test-bg-dark: #1a202c;
+    --test-bg-darker: #2d3748;
+    --test-border: #4a5568;
+    --test-text: #e2e8f0;
+    --test-text-muted: #a0aec0;
+    --test-success: #48bb78;
+    --test-warning: #ed8936;
+    --test-error: #f56565;
+    --test-accent: #4299e1;
+    
+    /* Test Framework Z-index */
+    --z-test-panel: 3000;
+    --z-test-trigger: 2900;
+    --z-test-highlight: 1200;
+}
+
+/* Test Panel Styling */
+.test-panel {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    width: 450px;
+    max-height: calc(100vh - 40px);
+    background: var(--test-bg-dark);
+    border: 2px solid var(--test-border);
+    border-radius: 8px;
+    z-index: var(--z-test-panel);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 13px;
+    color: var(--test-text);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    transition: all 0.3s ease;
+    overflow: hidden;
+    display: none; /* Hidden by default */
+}
+
+.test-panel.collapsed {
+    height: auto;
+    max-height: 60px;
+}
+
+.test-panel.collapsed .test-panel-content {
+    display: none;
+}
+
+/* Test Panel Header */
+.test-panel-header {
+    padding: 12px 16px;
+    background: var(--test-bg-darker);
+    border-bottom: 1px solid var(--test-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+}
+
+.test-panel-header:hover {
+    background: #374151;
+}
+
+.test-panel-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--test-text);
+}
+
+.test-panel-toggle {
+    background: none;
+    border: none;
+    color: var(--test-accent);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    transition: background-color 0.2s ease;
+}
+
+.test-panel-toggle:hover {
+    background: rgba(66, 153, 225, 0.1);
+}
+
+/* Test Panel Content */
+.test-panel-content {
+    padding: 16px;
+    max-height: calc(100vh - 120px);
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.test-panel-content::-webkit-scrollbar {
+    width: 8px;
+}
+
+.test-panel-content::-webkit-scrollbar-track {
+    background: var(--test-bg-darker);
+}
+
+.test-panel-content::-webkit-scrollbar-thumb {
+    background: var(--test-border);
+    border-radius: 4px;
+}
+
+.test-panel-content::-webkit-scrollbar-thumb:hover {
+    background: #718096;
+}
+
+/* Test Controls Styling */
+.test-controls {
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--test-border);
+}
+
+.test-button {
+    background: var(--test-accent);
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    margin-right: 8px;
+    margin-bottom: 8px;
+    transition: all 0.2s ease;
+    min-width: 80px;
+}
+
+.test-button:hover {
+    background: #3182ce;
+    transform: translateY(-1px);
+}
+
+.test-button:active {
+    transform: translateY(0);
+}
+
+.test-button.quick-test {
+    background: var(--test-warning);
+}
+
+.test-button.quick-test:hover {
+    background: #dd6b20;
+}
+
+.test-button.export-btn {
+    background: #805ad5;
+}
+
+.test-button.export-btn:hover {
+    background: #6b46c1;
+}
+
+.test-button.baseline-btn {
+    background: var(--test-success);
+}
+
+.test-button.baseline-btn:hover {
+    background: #38a169;
+}
+
+/* Test Status */
+.test-status {
+    font-size: 12px;
+    color: var(--test-text-muted);
+    margin: 8px 0;
+    font-style: italic;
+}
+
+/* Test Progress Bar */
+.test-progress {
+    width: 100%;
+    height: 4px;
+    background: var(--test-bg-darker);
+    border-radius: 2px;
+    margin: 8px 0;
+    overflow: hidden;
+}
+
+.test-progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--test-accent), var(--test-success));
+    width: 0%;
+    transition: width 0.3s ease;
+    border-radius: 2px;
+}
+
+/* Test Summary Styling */
+.test-summary {
+    margin-bottom: 16px;
+    padding: 12px;
+    background: var(--test-bg-darker);
+    border-radius: 6px;
+    border-left: 4px solid var(--test-accent);
+}
+
+.test-summary-stats {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.test-summary-stats .passed {
+    color: var(--test-success);
+    font-weight: 600;
+}
+
+.test-summary-stats .failed {
+    color: var(--test-error);
+    font-weight: 600;
+}
+
+.test-summary-stats .duration {
+    color: var(--test-text-muted);
+    font-size: 11px;
+}
+
+.test-summary-stats .success-rate {
+    color: var(--test-accent);
+    font-weight: 600;
+}
+
+/* Test Categories Styling */
+.test-categories {
+    margin-bottom: 16px;
+}
+
+.test-category {
+    margin-bottom: 12px;
+    border: 1px solid var(--test-border);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.test-category-header {
+    padding: 10px 12px;
+    background: var(--test-bg-darker);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    user-select: none;
+}
+
+.test-category-header:hover {
+    background: #374151;
+}
+
+.test-category-header h4 {
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0;
+    color: var(--test-text);
+}
+
+.test-category-toggle {
+    color: var(--test-text-muted);
+    font-size: 12px;
+    transition: transform 0.2s ease;
+}
+
+.test-category.collapsed .test-category-toggle {
+    transform: rotate(-90deg);
+}
+
+.test-category.collapsed .test-category-content {
+    display: none;
+}
+
+.test-category-content {
+    padding: 12px;
+    background: var(--test-bg-dark);
+}
+
+.test-category-description {
+    font-size: 11px;
+    color: var(--test-text-muted);
+    margin-bottom: 8px;
+    line-height: 1.4;
+}
+
+/* Test Results Styling */
+.test-results-container,
+.test-results {
+    margin-top: 8px;
+}
+
+.test-result {
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    border-radius: 4px;
+    border-left: 4px solid transparent;
+    background: var(--test-bg-darker);
+    transition: all 0.2s ease;
+}
+
+.test-result:hover {
+    background: #374151;
+}
+
+.test-result.passed {
+    border-left-color: var(--test-success);
+    background: rgba(72, 187, 120, 0.1);
+}
+
+.test-result.failed {
+    border-left-color: var(--test-error);
+    background: rgba(245, 101, 101, 0.1);
+}
+
+.test-result.warning {
+    border-left-color: var(--test-warning);
+    background: rgba(237, 137, 54, 0.1);
+}
+
+.test-result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.test-name {
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--test-text);
+}
+
+.test-status {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.test-result.passed .test-status {
+    color: var(--test-success);
+}
+
+.test-result.failed .test-status {
+    color: var(--test-error);
+}
+
+.test-duration {
+    font-size: 10px;
+    color: var(--test-text-muted);
+}
+
+/* Test Error Styling */
+.test-error {
+    margin-top: 8px;
+    padding: 8px;
+    background: rgba(245, 101, 101, 0.15);
+    border-radius: 4px;
+    border-left: 3px solid var(--test-error);
+}
+
+.test-error-message {
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    color: #fc8181;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* Test Details */
+.test-details {
+    margin-top: 8px;
+    padding: 8px;
+    background: var(--test-bg-darker);
+    border-radius: 4px;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.test-details.collapsed {
+    display: none;
+}
+
+/* Test Diagnostics */
+.test-diagnostics {
+    margin-bottom: 16px;
+    border: 1px solid var(--test-border);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.test-diagnostics-header {
+    padding: 10px 12px;
+    background: var(--test-bg-darker);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    user-select: none;
+}
+
+.test-diagnostics-header:hover {
+    background: #374151;
+}
+
+.test-diagnostics-header h4 {
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0;
+    color: var(--test-text);
+}
+
+.diagnostics-toggle {
+    color: var(--test-text-muted);
+    font-size: 12px;
+    transition: transform 0.2s ease;
+}
+
+.test-diagnostics-content.collapsed {
+    display: none;
+}
+
+.test-diagnostics-content.collapsed ~ .test-diagnostics-header .diagnostics-toggle {
+    transform: rotate(180deg);
+}
+
+.test-diagnostics-content {
+    padding: 12px;
+    background: var(--test-bg-dark);
+}
+
+.test-timing-metrics,
+.test-error-logs,
+.test-configuration {
+    margin-bottom: 12px;
+}
+
+.test-timing-metrics h5,
+.test-error-logs h5,
+.test-configuration h5 {
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--test-accent);
+}
+
+.metrics-display,
+.logs-display,
+.config-display {
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    background: var(--test-bg-darker);
+    padding: 8px;
+    border-radius: 4px;
+    color: var(--test-text-muted);
+    max-height: 120px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+}
+
+/* Test History */
+.test-history {
+    margin-bottom: 16px;
+    border: 1px solid var(--test-border);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.test-history-header {
+    padding: 10px 12px;
+    background: var(--test-bg-darker);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.test-history-header h4 {
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0;
+    color: var(--test-text);
+}
+
+.clear-history-btn {
+    background: var(--test-error);
+    color: white;
+    border: none;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 10px;
+    transition: background-color 0.2s ease;
+}
+
+.clear-history-btn:hover {
+    background: #e53e3e;
+}
+
+.test-history-content {
+    padding: 12px;
+    background: var(--test-bg-dark);
+    max-height: 150px;
+    overflow-y: auto;
+}
+
+.history-list {
+    font-size: 11px;
+    color: var(--test-text-muted);
+}
+
+.history-entry {
+    padding: 8px;
+    margin-bottom: 6px;
+    border-radius: 4px;
+    background: var(--test-bg-darker);
+    border-left: 3px solid var(--test-border);
+}
+
+.history-entry.latest {
+    border-left-color: var(--test-success);
+    background: rgba(72, 187, 120, 0.1);
+}
+
+.history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.history-time {
+    font-size: 10px;
+    color: var(--test-text-muted);
+}
+
+.history-status.passed {
+    color: var(--test-success);
+    font-weight: 600;
+}
+
+.history-status.failed {
+    color: var(--test-error);
+    font-weight: 600;
+}
+
+.history-details {
+    font-size: 10px;
+    color: var(--test-text-muted);
+    line-height: 1.3;
+}
+
+.no-history {
+    text-align: center;
+    color: var(--test-text-muted);
+    font-style: italic;
+    padding: 16px;
+}
+
+/* Test Export */
+.test-export {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+/* Floating Test Trigger Button */
+.test-trigger-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: var(--test-accent);
+    color: white;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    z-index: var(--z-test-trigger);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    transition: all 0.3s ease;
+    display: none; /* Hidden by default */
+    align-items: center;
+    justify-content: center;
+}
+
+.test-trigger-btn:hover {
+    background: #3182ce;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+.test-trigger-btn:active {
+    transform: translateY(0);
+}
+
+/* Test Visual Feedback */
+.test-highlight {
+    outline: 3px solid var(--test-accent) !important;
+    outline-offset: 2px;
+    animation: testHighlight 1s ease-in-out;
+}
+
+.test-marker {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: var(--test-error);
+    border-radius: 50%;
+    z-index: var(--z-test-highlight);
+    pointer-events: none;
+    animation: testMarker 2s ease-in-out;
+}
+
+.test-overlay {
+    position: absolute;
+    background: rgba(66, 153, 225, 0.2);
+    border: 2px dashed var(--test-accent);
+    z-index: var(--z-test-highlight);
+    pointer-events: none;
+    animation: testOverlay 3s ease-in-out;
+}
+
+/* Test Animations */
+@keyframes testHighlight {
+    0%, 100% { outline-color: var(--test-accent); }
+    50% { outline-color: var(--test-success); }
+}
+
+@keyframes testMarker {
+    0% { 
+        opacity: 1; 
+        transform: scale(1); 
+    }
+    50% { 
+        opacity: 0.7; 
+        transform: scale(1.5); 
+    }
+    100% { 
+        opacity: 0; 
+        transform: scale(2); 
+    }
+}
+
+@keyframes testOverlay {
+    0% { 
+        opacity: 0.8; 
+        transform: scale(0.9); 
+    }
+    50% { 
+        opacity: 0.4; 
+        transform: scale(1); 
+    }
+    100% { 
+        opacity: 0; 
+        transform: scale(1.1); 
+    }
+}
+
+@keyframes testPulse {
+    0%, 100% { 
+        background: var(--test-accent); 
+    }
+    50% { 
+        background: var(--test-success); 
+    }
+}
+
+/* Loading Animation */
+.test-loading {
+    animation: testPulse 1.5s ease-in-out infinite;
+}
+
+/* Responsive Design for Test Framework */
+@media (max-width: 1600px) {
+    .test-panel {
+        width: 400px;
+        right: 15px;
+        top: 15px;
+    }
+    
+    .test-trigger-btn {
+        bottom: 15px;
+        right: 15px;
+        width: 45px;
+        height: 45px;
+        font-size: 18px;
+    }
+}
+
+@media (max-width: 1280px) {
+    .test-panel {
+        width: 350px;
+        right: 10px;
+        top: 10px;
+        max-height: calc(100vh - 20px);
+    }
+    
+    .test-panel-content {
+        padding: 12px;
+        max-height: calc(100vh - 80px);
+    }
+    
+    .test-trigger-btn {
+        bottom: 10px;
+        right: 10px;
+        width: 40px;
+        height: 40px;
+        font-size: 16px;
+    }
+}
+
+@media (max-height: 800px) {
+    .test-panel {
+        max-height: calc(100vh - 10px);
+    }
+    
+    .test-panel-content {
+        max-height: calc(100vh - 70px);
+    }
+    
+    .test-history-content,
+    .metrics-display,
+    .logs-display,
+    .config-display {
+        max-height: 80px;
+    }
+}
+
+/* Integration Considerations */
+.test-panel,
+.test-trigger-btn,
+[data-test-ignore] {
+    /* Ensure test elements don't interfere with overlay functionality */
+    pointer-events: auto !important;
+    z-index: var(--z-test-panel) !important;
+}
+
+.test-panel *,
+.test-trigger-btn *,
+[data-test-ignore] * {
+    /* Ensure all test panel children are interactive */
+    pointer-events: auto !important;
+}
+
+.test-panel * {
+    /* Prevent test content from being draggable */
+    -webkit-user-drag: none;
+    -khtml-user-drag: none;
+    -moz-user-drag: none;
+    -o-user-drag: none;
+}
+
+/* Hide test framework from OBS capture when needed */
+@media screen and (max-width: 1px) {
+    .test-panel,
+    .test-trigger-btn {
+        display: none !important;
+    }
+}

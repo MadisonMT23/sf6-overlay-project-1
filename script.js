@@ -1,0 +1,1490 @@
+/**
+ * SF6 Overlay Interactive Controls
+ * Enables dragging, resizing, and live customization of overlay elements
+ */
+
+class DragManager {
+    constructor() {
+        this.isDragging = false;
+        this.currentElement = null;
+        this.startX = 0;
+        this.startY = 0;
+        this.initialX = 0;
+        this.initialY = 0;
+        this.elements = [];
+        this.snapEnabled = false;
+        this.gridSize = 10;
+
+        this.init();
+    }
+
+    init() {
+        // Select all draggable elements
+        const draggableSelectors = [
+            '.player-nameplate',
+            '.score-plate', 
+            '.round-nameplate'
+        ];
+
+        // Get all draggable elements
+        draggableSelectors.forEach(selector => {
+            const elements = document.querySelectorAll(selector);
+            elements.forEach(element => {
+                this.elements.push(element);
+                this.setupElement(element);
+            });
+        });
+
+        // Bind global mouse events
+        document.addEventListener('mousemove', this.handleMouseMove.bind(this));
+        document.addEventListener('mouseup', this.handleMouseUp.bind(this));
+
+        // Prevent context menu on draggable elements
+        this.elements.forEach(element => {
+            element.addEventListener('contextmenu', (e) => e.preventDefault());
+        });
+        
+        // Set up initial positions for all elements
+        this.initializePositions();
+    }
+    
+    initializePositions() {
+        // Define initial positions for each element type
+        const initialPositions = {
+            'player1Name': { x: 50, y: 50 },
+            'player2Name': { x: 870, y: 50 },  // Positioned from right
+            'timer': { x: 460, y: 20 }  // Centered approximately
+        };
+        
+        this.elements.forEach(element => {
+            const dataElement = element.getAttribute('data-element');
+            if (dataElement && initialPositions[dataElement]) {
+                const pos = initialPositions[dataElement];
+                this.convertToAbsolutePositioning(element);
+                this.updateElementPosition(element, pos.x, pos.y);
+            }
+        });
+    }
+
+    setupElement(element) {
+        // Add draggable class for styling
+        element.classList.add('draggable');
+        
+        // Initialize position data
+        element.dataset.x = '0';
+        element.dataset.y = '0';
+        
+        // Add mousedown event listener
+        element.addEventListener('mousedown', this.handleMouseDown.bind(this));
+        
+        // Ensure element can be positioned absolutely when needed
+        if (getComputedStyle(element).position === 'static') {
+            element.style.position = 'relative';
+        }
+    }
+
+    handleMouseDown(e) {
+        // Don't interfere with test panel interactions
+        if (e.target.closest('.test-panel') || e.target.closest('[data-test-ignore]')) {
+            return;
+        }
+        
+        e.preventDefault();
+        e.stopPropagation();
+
+        this.isDragging = true;
+        this.currentElement = e.currentTarget;
+
+        // Store initial mouse position
+        this.startX = e.clientX;
+        this.startY = e.clientY;
+
+        // Get current element position
+        const currentX = parseFloat(this.currentElement.dataset.x) || 0;
+        const currentY = parseFloat(this.currentElement.dataset.y) || 0;
+        
+        this.initialX = currentX;
+        this.initialY = currentY;
+
+        // Add dragging class for visual feedback
+        this.currentElement.classList.add('dragging');
+        document.body.classList.add('dragging-active');
+        
+        // Show drag guides
+        this.showDragGuides();
+        
+        // Change cursor
+        document.body.style.cursor = 'grabbing';
+        
+        // Convert to absolute positioning if not already
+        this.convertToAbsolutePositioning(this.currentElement);
+        
+        // Prevent text selection during drag
+        document.body.style.userSelect = 'none';
+    }
+
+    handleMouseMove(e) {
+        if (!this.isDragging || !this.currentElement) return;
+
+        e.preventDefault();
+
+        // Calculate movement delta
+        const deltaX = e.clientX - this.startX;
+        const deltaY = e.clientY - this.startY;
+
+        // Calculate new position
+        let newX = this.initialX + deltaX;
+        let newY = this.initialY + deltaY;
+
+        // Apply snap-to-grid if enabled
+        if (this.snapEnabled) {
+            const snapped = this.snapToGrid(newX, newY);
+            newX = snapped.x;
+            newY = snapped.y;
+        }
+
+        // Apply bounds checking using container dimensions (keep at least 50px visible)
+        const overlayContainer = document.querySelector('.overlay-container') || document.body;
+        const containerRect = overlayContainer.getBoundingClientRect();
+        
+        // Get element dimensions from computed style (not current position)
+        const computedStyle = getComputedStyle(this.currentElement);
+        const elementWidth = parseFloat(computedStyle.width) || this.currentElement.offsetWidth;
+        const elementHeight = parseFloat(computedStyle.height) || this.currentElement.offsetHeight;
+        
+        // Calculate bounds to keep at least 50px of element visible
+        const minVisibility = 50;
+        const minX = -(elementWidth - minVisibility);
+        const maxX = containerRect.width - minVisibility;
+        const minY = -(elementHeight - minVisibility);
+        const maxY = containerRect.height - minVisibility;
+
+        const boundedX = Math.max(minX, Math.min(maxX, newX));
+        const boundedY = Math.max(minY, Math.min(maxY, newY));
+
+        // Update element position
+        this.updateElementPosition(this.currentElement, boundedX, boundedY);
+    }
+
+    handleMouseUp(e) {
+        if (!this.isDragging) return;
+
+        this.isDragging = false;
+        
+        if (this.currentElement) {
+            // Remove dragging class
+            this.currentElement.classList.remove('dragging');
+            
+            // Position is already stored by updateElementPosition during drag
+            // No need to parse transform - dataset.dragX/Y are already current
+        }
+
+        // Hide drag guides
+        this.hideDragGuides();
+        
+        // Reset cursor and text selection
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        document.body.classList.remove('dragging-active');
+        
+        // Auto-alignment disabled to prevent unwanted nameplate movement
+        // if (window.alignmentManager && this.currentElement && this.currentElement.classList.contains('score-plate')) {
+        //     window.alignmentManager.autoAlign();
+        // }
+        
+        this.currentElement = null;
+    }
+
+    convertToAbsolutePositioning(element) {
+        // Get current computed position and container
+        const rect = element.getBoundingClientRect();
+        const overlayContainer = document.querySelector('.overlay-container');
+        const containerRect = overlayContainer.getBoundingClientRect();
+        
+        // Store original parent and positioning
+        if (!element.dataset.originalParent) {
+            element.dataset.originalParent = 'true';
+            
+            // Calculate container-relative coordinates
+            const containerRelativeX = rect.left - containerRect.left;
+            const containerRelativeY = rect.top - containerRect.top;
+            
+            // Set absolute positioning at origin
+            element.style.position = 'absolute';
+            element.style.left = '0px';
+            element.style.top = '0px';
+            element.style.right = '';  // Clear any right positioning
+            element.style.zIndex = '1000';
+            
+            // Use the current visual position as the drag offset
+            this.updateElementPosition(element, containerRelativeX, containerRelativeY);
+        }
+    }
+
+    updateElementPosition(element, x, y) {
+        // Store position in dataset
+        element.dataset.x = x;
+        element.dataset.y = y;
+        
+        // Update actual CSS position for accurate getBoundingClientRect()
+        element.style.left = x + 'px';
+        element.style.top = y + 'px';
+        
+        // Preserve any extra transforms (like skew) while clearing drag transforms
+        const extraTransform = getComputedStyle(element).getPropertyValue('--extra-transform');
+        if (extraTransform && extraTransform !== 'none') {
+            element.style.transform = extraTransform;
+        } else {
+            element.style.transform = '';
+        }
+    }
+
+    // Public method to reset all elements to original positions
+    resetPositions() {
+        this.elements.forEach(element => {
+            element.style.position = '';
+            element.style.left = '';
+            element.style.top = '';
+            element.style.zIndex = '';
+            element.style.margin = '';
+            element.style.transform = '';
+            element.dataset.x = '0';
+            element.dataset.y = '0';
+            delete element.dataset.originalParent;
+            element.classList.remove('dragging');
+        });
+    }
+
+    // Public method to get current positions of all elements
+    getPositions() {
+        const positions = {};
+        this.elements.forEach((element, index) => {
+            const className = element.className.split(' ').find(cls => 
+                ['player-nameplate', 'score-plate', 'round-nameplate'].includes(cls)
+            );
+            const key = `${className}_${index}`;
+            positions[key] = {
+                x: parseFloat(element.dataset.x) || 0,
+                y: parseFloat(element.dataset.y) || 0
+            };
+        });
+        return positions;
+    }
+
+    // Public method to set positions for all elements
+    setPositions(positions) {
+        this.elements.forEach((element, index) => {
+            const className = element.className.split(' ').find(cls => 
+                ['player-nameplate', 'score-plate', 'round-nameplate'].includes(cls)
+            );
+            const key = `${className}_${index}`;
+            
+            if (positions[key]) {
+                this.convertToAbsolutePositioning(element);
+                this.updateElementPosition(element, positions[key].x, positions[key].y);
+            }
+        });
+    }
+
+    // Snap to grid functionality
+    snapToGrid(x, y) {
+        const snappedX = Math.round(x / this.gridSize) * this.gridSize;
+        const snappedY = Math.round(y / this.gridSize) * this.gridSize;
+        return { x: snappedX, y: snappedY };
+    }
+
+    // Show drag guides
+    showDragGuides() {
+        const guides = document.querySelector('.alignment-guides');
+        if (guides) {
+            guides.style.display = 'block';
+            this.renderAlignmentGuides();
+        }
+        
+        if (this.snapEnabled) {
+            const gridOverlay = document.getElementById('gridOverlay');
+            if (gridOverlay) {
+                gridOverlay.style.display = 'block';
+            }
+        }
+    }
+
+    // Hide drag guides
+    hideDragGuides() {
+        const guides = document.querySelector('.alignment-guides');
+        if (guides) {
+            guides.style.display = 'none';
+            guides.innerHTML = ''; // Clear guide lines
+        }
+        
+        const gridOverlay = document.getElementById('gridOverlay');
+        if (gridOverlay) {
+            gridOverlay.style.display = 'none';
+        }
+    }
+
+    // Render dynamic alignment guides
+    renderAlignmentGuides() {
+        if (!this.currentElement) return;
+        
+        const guides = document.querySelector('.alignment-guides');
+        const overlayContainer = document.querySelector('.overlay-container');
+        const containerRect = overlayContainer.getBoundingClientRect();
+        
+        // Clear existing guides
+        guides.innerHTML = '';
+        
+        // Center lines of the container
+        const centerX = containerRect.width / 2;
+        const centerY = containerRect.height / 2;
+        
+        // Create vertical center line
+        const vCenterLine = document.createElement('div');
+        vCenterLine.className = 'guide vertical-center';
+        vCenterLine.style.cssText = `
+            position: absolute;
+            left: ${centerX}px;
+            top: 0;
+            width: 1px;
+            height: 100vh;
+            background: var(--guide-color);
+            pointer-events: none;
+        `;
+        guides.appendChild(vCenterLine);
+        
+        // Create horizontal center line
+        const hCenterLine = document.createElement('div');
+        hCenterLine.className = 'guide horizontal-center';
+        hCenterLine.style.cssText = `
+            position: absolute;
+            left: 0;
+            top: ${centerY}px;
+            width: 100vw;
+            height: 1px;
+            background: var(--guide-color);
+            pointer-events: none;
+        `;
+        guides.appendChild(hCenterLine);
+        
+        // Add edge guides for other draggable elements
+        this.elements.forEach(element => {
+            if (element === this.currentElement) return;
+            
+            const rect = element.getBoundingClientRect();
+            const relativeLeft = rect.left - containerRect.left;
+            const relativeTop = rect.top - containerRect.top;
+            
+            // Create vertical edge guides
+            [relativeLeft, relativeLeft + rect.width, relativeLeft + rect.width / 2].forEach((x, index) => {
+                const guideLine = document.createElement('div');
+                guideLine.className = `guide edge-guide vertical-${index}`;
+                guideLine.style.cssText = `
+                    position: absolute;
+                    left: ${x}px;
+                    top: 0;
+                    width: 1px;
+                    height: 100vh;
+                    background: rgba(251, 191, 36, 0.3);
+                    pointer-events: none;
+                `;
+                guides.appendChild(guideLine);
+            });
+            
+            // Create horizontal edge guides
+            [relativeTop, relativeTop + rect.height, relativeTop + rect.height / 2].forEach((y, index) => {
+                const guideLine = document.createElement('div');
+                guideLine.className = `guide edge-guide horizontal-${index}`;
+                guideLine.style.cssText = `
+                    position: absolute;
+                    left: 0;
+                    top: ${y}px;
+                    width: 100vw;
+                    height: 1px;
+                    background: rgba(251, 191, 36, 0.3);
+                    pointer-events: none;
+                `;
+                guides.appendChild(guideLine);
+            });
+        });
+    }
+
+    // Getters and setters for snap functionality
+    get snapEnabled() {
+        return this._snapEnabled || false;
+    }
+
+    set snapEnabled(value) {
+        this._snapEnabled = value;
+        document.documentElement.style.setProperty('--snap-enabled', value ? '1' : '0');
+    }
+
+    get gridSize() {
+        return this._gridSize || 10;
+    }
+
+    set gridSize(value) {
+        this._gridSize = value;
+        document.documentElement.style.setProperty('--grid-size', value + 'px');
+    }
+}
+
+/**
+ * Resize Functionality for SF6 Overlay Elements
+ * Enables resizing of player nameplates, score plates, and round nameplate
+ */
+class ResizeManager {
+    constructor() {
+        this.isResizing = false;
+        this.currentElement = null;
+        this.currentHandle = null;
+        this.startX = 0;
+        this.startY = 0;
+        this.startWidth = 0;
+        this.startHeight = 0;
+        this.elements = [];
+
+        this.init();
+    }
+
+    init() {
+        // Select all resizable elements
+        const resizableSelectors = [
+            '.player-nameplate',
+            '.score-plate', 
+            '.round-nameplate'
+        ];
+
+        // Get all resizable elements and setup resize handles
+        resizableSelectors.forEach(selector => {
+            const elements = document.querySelectorAll(selector);
+            elements.forEach(element => {
+                this.elements.push(element);
+                this.setupElement(element);
+            });
+        });
+
+        // Bind global mouse events
+        document.addEventListener('mousemove', this.handleMouseMove.bind(this));
+        document.addEventListener('mouseup', this.handleMouseUp.bind(this));
+    }
+
+    setupElement(element) {
+        // Add resizable class for styling
+        element.classList.add('resizable');
+        
+        // Create resize handles
+        this.createResizeHandles(element);
+    }
+
+    createResizeHandles(element) {
+        const handles = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+        
+        handles.forEach(position => {
+            const handle = document.createElement('div');
+            handle.className = `resize-handle ${position}`;
+            handle.dataset.position = position;
+            
+            // Add mousedown event listener
+            handle.addEventListener('mousedown', this.handleMouseDown.bind(this));
+            
+            element.appendChild(handle);
+        });
+    }
+
+    handleMouseDown(e) {
+        e.preventDefault();
+        e.stopPropagation(); // Prevent drag functionality from triggering
+
+        this.isResizing = true;
+        this.currentHandle = e.currentTarget;
+        this.currentElement = this.currentHandle.parentElement;
+
+        // Store initial mouse position
+        this.startX = e.clientX;
+        this.startY = e.clientY;
+
+        // Get current element dimensions
+        const rect = this.currentElement.getBoundingClientRect();
+        this.startWidth = rect.width;
+        this.startHeight = rect.height;
+
+        // Add resizing class for visual feedback
+        this.currentElement.classList.add('resizing');
+        
+        // Change cursor
+        document.body.style.cursor = getComputedStyle(this.currentHandle).cursor;
+        
+        // Prevent text selection during resize
+        document.body.style.userSelect = 'none';
+    }
+
+    handleMouseMove(e) {
+        if (!this.isResizing || !this.currentElement || !this.currentHandle) return;
+
+        e.preventDefault();
+
+        // Calculate movement delta
+        const deltaX = e.clientX - this.startX;
+        const deltaY = e.clientY - this.startY;
+
+        const position = this.currentHandle.dataset.position;
+        let newWidth = this.startWidth;
+        let newHeight = this.startHeight;
+
+        // Calculate new dimensions based on handle position
+        switch (position) {
+            case 'bottom-right':
+                newWidth = this.startWidth + deltaX;
+                newHeight = this.startHeight + deltaY;
+                break;
+            case 'bottom-left':
+                newWidth = this.startWidth - deltaX;
+                newHeight = this.startHeight + deltaY;
+                break;
+            case 'top-right':
+                newWidth = this.startWidth + deltaX;
+                newHeight = this.startHeight - deltaY;
+                break;
+            case 'top-left':
+                newWidth = this.startWidth - deltaX;
+                newHeight = this.startHeight - deltaY;
+                break;
+        }
+
+        // Apply minimum size constraints
+        const minWidth = 50;
+        const minHeight = 30;
+        newWidth = Math.max(minWidth, newWidth);
+        newHeight = Math.max(minHeight, newHeight);
+
+        // Apply maximum size constraints for 1920x1080
+        const maxWidth = 1920 * 0.8; // 1536px max width
+        const maxHeight = 1080 * 0.8; // 864px max height
+        newWidth = Math.min(maxWidth, newWidth);
+        newHeight = Math.min(maxHeight, newHeight);
+
+        // Apply snap-to-grid if enabled
+        if (this.isSnapEnabled()) {
+            const snapped = this.snapToGrid(newWidth, newHeight);
+            newWidth = snapped.width;
+            newHeight = snapped.height;
+        }
+
+        // Update element dimensions
+        this.updateElementSize(this.currentElement, newWidth, newHeight);
+    }
+
+    handleMouseUp(e) {
+        if (!this.isResizing) return;
+
+        this.isResizing = false;
+        
+        if (this.currentElement) {
+            // Remove resizing class
+            this.currentElement.classList.remove('resizing');
+        }
+
+        // Reset cursor and text selection
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        
+        // Auto-alignment disabled to prevent unwanted nameplate movement
+        // if (window.alignmentManager && this.currentElement && this.currentElement.classList.contains('score-plate')) {
+        //     window.alignmentManager.autoAlign();
+        // }
+        
+        this.currentElement = null;
+        this.currentHandle = null;
+    }
+
+    updateElementSize(element, width, height) {
+        // Update element dimensions using inline styles
+        element.style.width = width + 'px';
+        element.style.height = height + 'px';
+        
+        // Check if mirroring is enabled and this is a Player 1 element
+        if (window.controlPanel && window.controlPanel.isMirroringEnabled()) {
+            this.mirrorSizeToPlayer2(element, width, height);
+        }
+    }
+    
+    mirrorSizeToPlayer2(element, width, height) {
+        // Determine if this is a Player 1 element and find the corresponding Player 2 element
+        let player2Element = null;
+        
+        if (element.classList.contains('player-nameplate') && element.closest('.player-1')) {
+            // This is Player 1 nameplate, find Player 2 nameplate
+            player2Element = document.querySelector('.player-2 .player-nameplate');
+        } else if (element.classList.contains('score-plate') && element.closest('.player-1')) {
+            // This is Player 1 score plate, find Player 2 score plate
+            player2Element = document.querySelector('.player-2 .score-plate');
+        }
+        
+        if (player2Element) {
+            // Apply the same size to Player 2 element
+            player2Element.style.width = width + 'px';
+            player2Element.style.height = height + 'px';
+            
+            // Update the original settings to include size information
+            if (window.controlPanel && window.controlPanel.originalPlayer2Settings) {
+                if (element.classList.contains('player-nameplate')) {
+                    window.controlPanel.originalPlayer2Settings.nameplateWidth = width;
+                    window.controlPanel.originalPlayer2Settings.nameplateHeight = height;
+                } else if (element.classList.contains('score-plate')) {
+                    window.controlPanel.originalPlayer2Settings.scoreplateWidth = width;
+                    window.controlPanel.originalPlayer2Settings.scoreplateHeight = height;
+                }
+            }
+        }
+    }
+
+    // Snap to grid functionality for resizing
+    snapToGrid(width, height) {
+        const gridSize = this.getGridSize();
+        const snappedWidth = Math.round(width / gridSize) * gridSize;
+        const snappedHeight = Math.round(height / gridSize) * gridSize;
+        return { width: snappedWidth, height: snappedHeight };
+    }
+
+    // Check if snap to grid is enabled
+    isSnapEnabled() {
+        return window.dragManager ? window.dragManager.snapEnabled : false;
+    }
+
+    // Get grid size from drag manager
+    getGridSize() {
+        return window.dragManager ? window.dragManager.gridSize : 10;
+    }
+
+    // Public method to reset all element sizes
+    resetSizes() {
+        this.elements.forEach(element => {
+            element.style.width = '';
+            element.style.height = '';
+            element.classList.remove('resizing');
+        });
+    }
+}
+
+/**
+ * Control Panel Functionality for SF6 Overlay
+ * Manages the control panel UI and binds form inputs to CSS custom properties
+ */
+class ControlPanel {
+    constructor() {
+        this.panel = null;
+        this.isCollapsed = true;
+        this.inputs = {};
+
+        this.init();
+    }
+
+    init() {
+        // Get control panel elements
+        this.panel = document.getElementById('controlPanel');
+        const header = document.getElementById('controlPanelHeader');
+        const toggle = document.getElementById('controlPanelToggle');
+
+        if (!this.panel || !header || !toggle) {
+            console.error('Control panel elements not found');
+            return;
+        }
+
+        // Setup toggle functionality
+        header.addEventListener('click', this.togglePanel.bind(this));
+        toggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.togglePanel();
+        });
+
+        // Setup form inputs
+        this.setupInputs();
+        
+        // Initialize CSS custom properties with current values
+        this.initializeValues();
+    }
+
+    togglePanel() {
+        this.isCollapsed = !this.isCollapsed;
+        
+        if (this.isCollapsed) {
+            this.panel.classList.add('collapsed');
+        } else {
+            this.panel.classList.remove('collapsed');
+        }
+    }
+
+    setupInputs() {
+        // Color inputs
+        this.setupColorInput('player1GradStart', '--player1-grad-start');
+        this.setupColorInput('player1GradStop', '--player1-grad-stop');
+        this.setupColorInput('player2GradStart', '--player2-grad-start');
+        this.setupColorInput('player2GradStop', '--player2-grad-stop');
+        this.setupColorInput('scorePlateGradStart', '--scoreplate-grad-start');
+        this.setupColorInput('scorePlateGradStop', '--scoreplate-grad-stop');
+        this.setupColorInput('roundPlateGradStart', '--roundplate-grad-start');
+        this.setupColorInput('roundPlateGradStop', '--roundplate-grad-stop');
+        this.setupColorInput('roundTextColor', '--round-text-color');
+
+        // Font family input
+        this.setupSelectInput('fontFamily', '--font-main');
+
+        // Font size inputs (with range value display)
+        this.setupRangeInput('fontSizeName', '--font-size-name', 'px');
+        this.setupRangeInput('fontSizeScore', '--font-size-score', 'px');
+        this.setupRangeInput('fontSizeRound', '--font-size-round', 'px');
+        
+        // Mirror player settings checkbox
+        this.setupMirrorPlayerSettings();
+
+
+    }
+
+    setupColorInput(inputId, cssProperty) {
+        const input = document.getElementById(inputId);
+        if (!input) return;
+
+        this.inputs[inputId] = { input, cssProperty, type: 'color' };
+        
+        input.addEventListener('input', (e) => {
+            this.updateCSSProperty(cssProperty, e.target.value);
+            
+            // If this is a Player 1 color input and mirroring is enabled, update Player 2
+            if (this.isMirroringEnabled() && (inputId === 'player1GradStart' || inputId === 'player1GradStop')) {
+                this.mirrorPlayer1ToPlayer2();
+            }
+        });
+    }
+
+    setupSelectInput(inputId, cssProperty) {
+        const input = document.getElementById(inputId);
+        if (!input) return;
+
+        this.inputs[inputId] = { input, cssProperty, type: 'select' };
+        
+        input.addEventListener('change', (e) => {
+            this.updateCSSProperty(cssProperty, e.target.value);
+        });
+    }
+
+    setupRangeInput(inputId, cssProperty, unit = '') {
+        const input = document.getElementById(inputId);
+        const valueDisplay = input?.parentElement.querySelector('.range-value');
+        if (!input) return;
+
+        this.inputs[inputId] = { input, cssProperty, type: 'range', unit, valueDisplay };
+        
+        input.addEventListener('input', (e) => {
+            const value = e.target.value;
+            const finalValue = unit ? value + unit : value;
+            this.updateCSSProperty(cssProperty, finalValue);
+            
+            if (valueDisplay) {
+                valueDisplay.textContent = finalValue;
+            }
+        });
+    }
+    
+    setupMirrorPlayerSettings() {
+        const checkbox = document.getElementById('mirrorPlayerSettings');
+        if (!checkbox) return;
+        
+        // Set initial state
+        checkbox.checked = false;
+        
+        // Store original Player 2 settings (only captured once when first enabled)
+        this.originalPlayer2Settings = null;
+        this.hasBeenEnabledBefore = false;
+        
+        // Add event listener
+        checkbox.addEventListener('change', (e) => {
+            if (e.target.checked) {
+                // Store original Player 2 settings only if this is the first time enabling
+                if (!this.hasBeenEnabledBefore) {
+                    // Get current Player 2 element sizes
+                    const player2Nameplate = document.querySelector('.player-2 .player-nameplate');
+                    const player2ScorePlate = document.querySelector('.player-2 .score-plate');
+                    
+                    this.originalPlayer2Settings = {
+                        gradStart: getComputedStyle(document.documentElement).getPropertyValue('--player2-grad-start').trim(),
+                        gradStop: getComputedStyle(document.documentElement).getPropertyValue('--player2-grad-stop').trim(),
+                        nameplateWidth: player2Nameplate ? parseInt(player2Nameplate.style.width) || 0 : 0,
+                        nameplateHeight: player2Nameplate ? parseInt(player2Nameplate.style.height) || 0 : 0,
+                        scoreplateWidth: player2ScorePlate ? parseInt(player2ScorePlate.style.width) || 0 : 0,
+                        scoreplateHeight: player2ScorePlate ? parseInt(player2ScorePlate.style.height) || 0 : 0
+                    };
+                    this.hasBeenEnabledBefore = true;
+                }
+                
+                // Mirror Player 1 settings to Player 2
+                const player1Start = getComputedStyle(document.documentElement).getPropertyValue('--player1-grad-start').trim();
+                const player1Stop = getComputedStyle(document.documentElement).getPropertyValue('--player1-grad-stop').trim();
+                
+                this.updateCSSProperty('--player2-grad-start', player1Start);
+                this.updateCSSProperty('--player2-grad-stop', player1Stop);
+                
+                // Update Player 2 color inputs to match
+                const player2StartInput = document.getElementById('player2GradStart');
+                const player2StopInput = document.getElementById('player2GradStop');
+                if (player2StartInput) player2StartInput.value = player1Start;
+                if (player2StopInput) player2StopInput.value = player1Stop;
+                
+                // Disable Player 2 controls
+                this.disablePlayer2Controls();
+                
+                console.log('Player settings mirrored: Player 2 now matches Player 1');
+            } else {
+                // Revert Player 2 settings to original values (only if we have them)
+                if (this.originalPlayer2Settings) {
+                    this.updateCSSProperty('--player2-grad-start', this.originalPlayer2Settings.gradStart);
+                    this.updateCSSProperty('--player2-grad-stop', this.originalPlayer2Settings.gradStop);
+                    
+                    // Update Player 2 color inputs to match original values
+                    const player2StartInput = document.getElementById('player2GradStart');
+                    const player2StopInput = document.getElementById('player2GradStop');
+                    if (player2StartInput) player2StartInput.value = this.originalPlayer2Settings.gradStart;
+                    if (player2StopInput) player2StopInput.value = this.originalPlayer2Settings.gradStop;
+                    
+                    // Restore original Player 2 element sizes
+                    const player2Nameplate = document.querySelector('.player-2 .player-nameplate');
+                    const player2ScorePlate = document.querySelector('.player-2 .score-plate');
+                    
+                    if (player2Nameplate && this.originalPlayer2Settings.nameplateWidth > 0) {
+                        player2Nameplate.style.width = this.originalPlayer2Settings.nameplateWidth + 'px';
+                        player2Nameplate.style.height = this.originalPlayer2Settings.nameplateHeight + 'px';
+                    }
+                    
+                    if (player2ScorePlate && this.originalPlayer2Settings.scoreplateWidth > 0) {
+                        player2ScorePlate.style.width = this.originalPlayer2Settings.scoreplateWidth + 'px';
+                        player2ScorePlate.style.height = this.originalPlayer2Settings.scoreplateHeight + 'px';
+                    }
+                    
+                    console.log('Player 2 settings reverted to original values');
+                }
+                
+                // Re-enable Player 2 controls
+                this.enablePlayer2Controls();
+            }
+        });
+    }
+    
+    disablePlayer2Controls() {
+        const player2Controls = [
+            'player2GradStart',
+            'player2GradStop'
+        ];
+        
+        player2Controls.forEach(controlId => {
+            const control = document.getElementById(controlId);
+            if (control) {
+                control.disabled = true;
+                control.style.opacity = '0.5';
+                control.style.cursor = 'not-allowed';
+            }
+        });
+        
+        // Also disable the labels
+        const player2Labels = document.querySelectorAll('label[for="player2GradStart"], label[for="player2GradStop"]');
+        player2Labels.forEach(label => {
+            label.style.opacity = '0.5';
+            label.style.cursor = 'not-allowed';
+        });
+    }
+    
+    enablePlayer2Controls() {
+        const player2Controls = [
+            'player2GradStart',
+            'player2GradStop'
+        ];
+        
+        player2Controls.forEach(controlId => {
+            const control = document.getElementById(controlId);
+            if (control) {
+                control.disabled = false;
+                control.style.opacity = '1';
+                control.style.cursor = 'pointer';
+            }
+        });
+        
+        // Also enable the labels
+        const player2Labels = document.querySelectorAll('label[for="player2GradStart"], label[for="player2GradStop"]');
+        player2Labels.forEach(label => {
+            label.style.opacity = '1';
+            label.style.cursor = 'default';
+        });
+    }
+    
+    isMirroringEnabled() {
+        const checkbox = document.getElementById('mirrorPlayerSettings');
+        return checkbox ? checkbox.checked : false;
+    }
+    
+    mirrorPlayer1ToPlayer2() {
+        // Get current Player 1 values
+        const player1Start = getComputedStyle(document.documentElement).getPropertyValue('--player1-grad-start').trim();
+        const player1Stop = getComputedStyle(document.documentElement).getPropertyValue('--player1-grad-stop').trim();
+        
+        // Update Player 2 CSS properties
+        this.updateCSSProperty('--player2-grad-start', player1Start);
+        this.updateCSSProperty('--player2-grad-stop', player1Stop);
+        
+        // Update Player 2 color inputs to match
+        const player2StartInput = document.getElementById('player2GradStart');
+        const player2StopInput = document.getElementById('player2GradStop');
+        if (player2StartInput) player2StartInput.value = player1Start;
+        if (player2StopInput) player2StopInput.value = player1Stop;
+        
+        // Mirror Player 1 element sizes to Player 2
+        const player1Nameplate = document.querySelector('.player-1 .player-nameplate');
+        const player1ScorePlate = document.querySelector('.player-1 .score-plate');
+        const player2Nameplate = document.querySelector('.player-2 .player-nameplate');
+        const player2ScorePlate = document.querySelector('.player-2 .score-plate');
+        
+        if (player1Nameplate && player2Nameplate) {
+            const width = player1Nameplate.style.width;
+            const height = player1Nameplate.style.height;
+            if (width) player2Nameplate.style.width = width;
+            if (height) player2Nameplate.style.height = height;
+        }
+        
+        if (player1ScorePlate && player2ScorePlate) {
+            const width = player1ScorePlate.style.width;
+            const height = player1ScorePlate.style.height;
+            if (width) player2ScorePlate.style.width = width;
+            if (height) player2ScorePlate.style.height = height;
+        }
+        
+        // Update the original settings to reflect the current mirrored state
+        // This ensures that when mirroring is disabled, it reverts to the current state, not the initial state
+        if (this.originalPlayer2Settings) {
+            this.originalPlayer2Settings.gradStart = player1Start;
+            this.originalPlayer2Settings.gradStop = player1Stop;
+            
+            // Update size information in original settings
+            if (player1Nameplate) {
+                this.originalPlayer2Settings.nameplateWidth = parseInt(player1Nameplate.style.width) || 0;
+                this.originalPlayer2Settings.nameplateHeight = parseInt(player1Nameplate.style.height) || 0;
+            }
+            if (player1ScorePlate) {
+                this.originalPlayer2Settings.scoreplateWidth = parseInt(player1ScorePlate.style.width) || 0;
+                this.originalPlayer2Settings.scoreplateHeight = parseInt(player1ScorePlate.style.height) || 0;
+            }
+        }
+    }
+
+    updateCSSProperty(property, value) {
+        document.documentElement.style.setProperty(property, value);
+    }
+
+    initializeValues() {
+        // Set initial values for all inputs based on current CSS custom properties
+        Object.entries(this.inputs).forEach(([inputId, config]) => {
+            const { input, cssProperty, type, unit } = config;
+            const currentValue = getComputedStyle(document.documentElement)
+                .getPropertyValue(cssProperty).trim();
+            
+            if (currentValue) {
+                if (type === 'range' && unit) {
+                    // Remove unit from current value for range inputs
+                    const numericValue = currentValue.replace(unit, '');
+                    input.value = numericValue;
+                    if (config.valueDisplay) {
+                        config.valueDisplay.textContent = currentValue;
+                    }
+                } else {
+                    input.value = currentValue;
+                }
+            }
+        });
+    }
+
+    // Public method to reset all values to defaults
+    resetToDefaults() {
+        // Reset CSS custom properties to their default values (optimized for 1920x1080)
+        const defaults = {
+            '--player1-grad-start': '#1e3a8a',
+            '--player1-grad-stop': '#2563eb',
+            '--player2-grad-start': '#dc2626',
+            '--player2-grad-stop': '#ef4444',
+            '--scoreplate-grad-start': '#2a2a2a',
+            '--scoreplate-grad-stop': '#000000',
+            '--roundplate-grad-start': '#fbbf24',
+            '--roundplate-grad-stop': '#f59e0b',
+            '--round-text-color': '#1f2937',
+            '--font-main': "'Arial', 'Helvetica', sans-serif",
+            '--font-size-name': '22px',
+            '--font-size-score': '28px',
+            '--font-size-round': '18px'
+        };
+
+        Object.entries(defaults).forEach(([property, value]) => {
+            this.updateCSSProperty(property, value);
+        });
+
+        // Update input values to match defaults
+        this.initializeValues();
+    }
+}
+
+// Initialize all functionality when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    // Initialize all managers
+    window.dragManager = new DragManager();
+    window.resizeManager = new ResizeManager();
+    window.controlPanel = new ControlPanel();
+    window.alignmentManager = new AlignmentManager();
+    window.configManager = new ConfigurationManager();
+    
+
+    
+    // Add keyboard shortcuts with browser conflict guards
+    document.addEventListener('keydown', (e) => {
+        // Check if we're in OBS, headless browser, or dev mode
+        const isOBS = /OBS|Headless/.test(navigator.userAgent);
+        const isDev = window.__DEV__ || window.location.search.includes('dev=1');
+        const allowShortcuts = isOBS || isDev;
+        
+        if ((e.ctrlKey || e.metaKey) && e.key === 'r') {
+            if (allowShortcuts) {
+                e.preventDefault();
+                window.dragManager.resetPositions();
+                window.resizeManager.resetSizes();
+                console.log('Reset all element positions and sizes');
+            }
+        }
+        
+        if ((e.ctrlKey || e.metaKey) && e.key === 'd') {
+            if (allowShortcuts) {
+                e.preventDefault();
+                window.controlPanel.resetToDefaults();
+                console.log('Reset all styling to defaults');
+            }
+        }
+        
+        if (e.key === 'g' || e.key === 'G') {
+            // Single key shortcuts are generally safe
+            e.preventDefault();
+            window.dragManager.snapEnabled = !window.dragManager.snapEnabled;
+            const snapCheckbox = document.getElementById('snapToGrid');
+            if (snapCheckbox) {
+                snapCheckbox.checked = window.dragManager.snapEnabled;
+            }
+            console.log('Snap to grid:', window.dragManager.snapEnabled ? 'enabled' : 'disabled');
+        }
+        
+        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+            if (allowShortcuts) {
+                e.preventDefault();
+                window.configManager.saveConfiguration();
+                console.log('Configuration saved');
+            }
+        }
+        
+        if ((e.ctrlKey || e.metaKey) && e.key === 'l') {
+            if (allowShortcuts) {
+                e.preventDefault();
+                window.configManager.loadConfiguration();
+                console.log('Configuration loaded');
+            }
+        }
+        
+
+    });
+    
+    console.log('SF6 Overlay interactive controls initialized');
+    console.log('Controls:');
+    console.log('- Drag elements to move them');
+    console.log('- Hover over elements to see resize handles');
+    console.log('- Use control panel (top-right) for live customization');
+    console.log('- Ctrl+R (or Cmd+R) to reset positions and sizes');
+    console.log('- Ctrl+D (or Cmd+D) to reset styling to defaults');
+    console.log('- G to toggle snap-to-grid');
+    console.log('- Ctrl+S (or Cmd+S) to save configuration');
+    console.log('- Ctrl+L (or Cmd+L) to load configuration');
+});
+
+// Prevent default drag behavior on images and other elements
+document.addEventListener('dragstart', (e) => {
+    e.preventDefault();
+});
+
+// Handle window resize to maintain element positions
+window.addEventListener('resize', () => {
+    if (window.dragManager) {
+        // Optionally adjust positions on resize
+        const positions = window.dragManager.getPositions();
+        setTimeout(() => {
+            window.dragManager.setPositions(positions);
+        }, 100);
+    }
+});
+
+/**
+ * Alignment Manager for SF6 Overlay
+ * Automatically positions the round nameplate to create a flush appearance with player score plates
+ */
+class AlignmentManager {
+    constructor() {
+        this.autoAlignEnabled = false;
+        this.alignmentGap = 10;
+        this.init();
+    }
+
+    init() {
+        // Get reference elements
+        this.scorePlates = document.querySelectorAll('.score-plate');
+        this.roundNameplate = document.querySelector('.round-nameplate');
+        
+        if (this.scorePlates.length !== 2 || !this.roundNameplate) {
+            console.warn('AlignmentManager: Required elements not found');
+            return;
+        }
+    }
+
+    calculateAlignment() {
+        if (!this.autoAlignEnabled || this.scorePlates.length !== 2) {
+            return null;
+        }
+
+        // Get bounding rectangles of both score plates
+        const rect1 = this.scorePlates[0].getBoundingClientRect();
+        const rect2 = this.scorePlates[1].getBoundingClientRect();
+        
+        // Calculate center point between the two score plates
+        const centerX = (rect1.left + rect1.width / 2 + rect2.left + rect2.width / 2) / 2;
+        const centerY = Math.min(rect1.top, rect2.top) - this.alignmentGap;
+        
+        // Convert to overlay coordinates (accounting for current round nameplate position)
+        const roundRect = this.roundNameplate.getBoundingClientRect();
+        const overlayContainer = document.querySelector('.overlay-container');
+        const containerRect = overlayContainer.getBoundingClientRect();
+        
+        // Calculate relative position
+        const relativeX = centerX - containerRect.left - (roundRect.width / 2);
+        const relativeY = centerY - containerRect.top;
+        
+        return { x: relativeX, y: relativeY };
+    }
+
+    autoAlign() {
+        if (!this.autoAlignEnabled) {
+            return;
+        }
+
+        const alignment = this.calculateAlignment();
+        if (alignment && window.dragManager) {
+            // Convert to absolute positioning if needed
+            window.dragManager.convertToAbsolutePositioning(this.roundNameplate);
+            
+            // Apply the alignment position
+            window.dragManager.updateElementPosition(this.roundNameplate, alignment.x, alignment.y);
+        }
+    }
+
+    // Getters and setters
+    get autoAlignEnabled() {
+        return this._autoAlignEnabled || false;
+    }
+
+    set autoAlignEnabled(value) {
+        this._autoAlignEnabled = value;
+    }
+
+    get alignmentGap() {
+        return this._alignmentGap || 10;
+    }
+
+    set alignmentGap(value) {
+        this._alignmentGap = value;
+        document.documentElement.style.setProperty('--alignment-gap', value + 'px');
+    }
+}
+
+/**
+ * Configuration Manager for SF6 Overlay
+ * Handles save/load functionality for overlay settings
+ */
+class ConfigurationManager {
+    constructor() {
+        this.storageKey = 'sf6-overlay-config';
+        this.version = '1.0';
+    }
+
+    saveConfiguration() {
+        try {
+            const config = {
+                version: this.version,
+                timestamp: Date.now(),
+                positions: window.dragManager ? window.dragManager.getPositions() : {},
+                dimensions: this.getDimensions(),
+                cssProperties: this.getCSSProperties(),
+                settings: {
+                    snapEnabled: window.dragManager ? window.dragManager.snapEnabled : false,
+                    gridSize: window.dragManager ? window.dragManager.gridSize : 20,
+                    autoAlignEnabled: window.alignmentManager ? window.alignmentManager.autoAlignEnabled : false,
+                    alignmentGap: window.alignmentManager ? window.alignmentManager.alignmentGap : 10
+                },
+
+            };
+
+            localStorage.setItem(this.storageKey, JSON.stringify(config));
+            console.log('Configuration saved successfully');
+            return true;
+        } catch (error) {
+            console.error('Failed to save configuration:', error);
+            return false;
+        }
+    }
+
+    loadConfiguration() {
+        try {
+            const configData = localStorage.getItem(this.storageKey);
+            if (!configData) {
+                console.log('No saved configuration found');
+                return false;
+            }
+
+            const config = JSON.parse(configData);
+            
+            // Restore positions
+            if (config.positions && window.dragManager) {
+                window.dragManager.setPositions(config.positions);
+            }
+
+            // Restore dimensions
+            if (config.dimensions) {
+                this.setDimensions(config.dimensions);
+            }
+
+            // Restore CSS properties
+            if (config.cssProperties) {
+                this.setCSSProperties(config.cssProperties);
+            }
+
+            // Restore settings
+            if (config.settings) {
+                if (window.dragManager) {
+                    window.dragManager.snapEnabled = config.settings.snapEnabled || false;
+                    window.dragManager.gridSize = config.settings.gridSize || 20;
+                }
+                if (window.alignmentManager) {
+                    window.alignmentManager.autoAlignEnabled = config.settings.autoAlignEnabled || false;
+                    window.alignmentManager.alignmentGap = config.settings.alignmentGap || 10;
+                }
+            }
+
+
+
+            // Update control panel inputs
+            if (window.controlPanel) {
+                window.controlPanel.initializeValues();
+            }
+
+            // Synchronize UI state with restored settings
+            this.syncUIState();
+
+            // Trigger auto-align if it's enabled after restore
+            if (window.alignmentManager && window.alignmentManager.autoAlignEnabled) {
+                window.alignmentManager.autoAlign();
+            }
+
+            console.log('Configuration loaded successfully');
+            return true;
+        } catch (error) {
+            console.error('Failed to load configuration:', error);
+            return false;
+        }
+    }
+
+    exportConfiguration() {
+        const config = {
+            version: this.version,
+            timestamp: Date.now(),
+            positions: window.dragManager ? window.dragManager.getPositions() : {},
+            dimensions: this.getDimensions(),
+            cssProperties: this.getCSSProperties(),
+            settings: {
+                snapEnabled: window.dragManager ? window.dragManager.snapEnabled : false,
+                gridSize: window.dragManager ? window.dragManager.gridSize : 20,
+                autoAlignEnabled: window.alignmentManager ? window.alignmentManager.autoAlignEnabled : false,
+                alignmentGap: window.alignmentManager ? window.alignmentManager.alignmentGap : 10
+            },
+            
+        };
+
+        const dataStr = JSON.stringify(config, null, 2);
+        const dataBlob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(dataBlob);
+        
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `sf6-overlay-config-${new Date().toISOString().split('T')[0]}.json`;
+        link.click();
+        
+        URL.revokeObjectURL(url);
+        console.log('Configuration exported successfully');
+    }
+
+    importConfiguration(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const config = JSON.parse(e.target.result);
+                    
+                    // Validate configuration structure
+                    if (!config.version) {
+                        throw new Error('Invalid configuration file');
+                    }
+
+                    // Apply configuration (same as loadConfiguration but from imported data)
+                    if (config.positions && window.dragManager) {
+                        window.dragManager.setPositions(config.positions);
+                    }
+
+                    if (config.dimensions) {
+                        this.setDimensions(config.dimensions);
+                    }
+
+                    if (config.cssProperties) {
+                        this.setCSSProperties(config.cssProperties);
+                    }
+
+                    if (config.settings) {
+                        if (window.dragManager) {
+                            window.dragManager.snapEnabled = config.settings.snapEnabled || false;
+                            window.dragManager.gridSize = config.settings.gridSize || 20;
+                        }
+                        if (window.alignmentManager) {
+                            window.alignmentManager.autoAlignEnabled = config.settings.autoAlignEnabled || false;
+                            window.alignmentManager.alignmentGap = config.settings.alignmentGap || 10;
+                        }
+                    }
+
+
+
+                    if (window.controlPanel) {
+                        window.controlPanel.initializeValues();
+                    }
+
+                    // Synchronize UI state with imported settings
+                    this.syncUIState();
+
+                    // Trigger auto-align if it's enabled after import
+                    if (window.alignmentManager && window.alignmentManager.autoAlignEnabled) {
+                        window.alignmentManager.autoAlign();
+                    }
+
+                    console.log('Configuration imported successfully');
+                    resolve(true);
+                } catch (error) {
+                    console.error('Failed to import configuration:', error);
+                    reject(error);
+                }
+            };
+            reader.readAsText(file);
+        });
+    }
+
+    getDimensions() {
+        const elements = window.resizeManager ? window.resizeManager.elements : [];
+        const dimensions = {};
+        
+        elements.forEach((element, index) => {
+            const className = element.className.split(' ').find(cls => 
+                ['player-nameplate', 'score-plate', 'round-nameplate'].includes(cls)
+            );
+            const key = `${className}_${index}`;
+            
+            // Only save inline dimensions, ignore CSS variables
+            const inlineWidth = element.style.width;
+            const inlineHeight = element.style.height;
+            
+            if (inlineWidth || inlineHeight) {
+                dimensions[key] = {
+                    width: inlineWidth || '',
+                    height: inlineHeight || ''
+                };
+            }
+        });
+        
+        return dimensions;
+    }
+
+    setDimensions(dimensions) {
+        if (!window.resizeManager) return;
+        
+        window.resizeManager.elements.forEach((element, index) => {
+            const className = element.className.split(' ').find(cls => 
+                ['player-nameplate', 'score-plate', 'round-nameplate'].includes(cls)
+            );
+            const key = `${className}_${index}`;
+            
+            if (dimensions[key]) {
+                if (dimensions[key].width) {
+                    element.style.width = dimensions[key].width;
+                }
+                if (dimensions[key].height) {
+                    element.style.height = dimensions[key].height;
+                }
+            }
+        });
+    }
+
+    getCSSProperties() {
+        const properties = {};
+        const root = document.documentElement;
+        
+        // List of properties to save (excluding dimension variables since we use inline styles)
+        const propertiesToSave = [
+            '--player1-grad-start', '--player1-grad-stop',
+            '--player2-grad-start', '--player2-grad-stop',
+            '--scoreplate-grad-start', '--scoreplate-grad-stop',
+            '--roundplate-grad-start', '--roundplate-grad-stop',
+            '--round-text-color',
+            '--font-main', '--font-size-name', '--font-size-score', '--font-size-round'
+        ];
+
+        propertiesToSave.forEach(prop => {
+            const value = getComputedStyle(root).getPropertyValue(prop).trim();
+            if (value) {
+                properties[prop] = value;
+            }
+        });
+
+        return properties;
+    }
+
+    setCSSProperties(properties) {
+        Object.entries(properties).forEach(([property, value]) => {
+            document.documentElement.style.setProperty(property, value);
+        });
+    }
+
+    syncUIState() {
+        // Synchronize snap to grid checkbox
+        const snapToGridCheckbox = document.getElementById('snapToGrid');
+        if (snapToGridCheckbox && window.dragManager) {
+            snapToGridCheckbox.checked = window.dragManager.snapEnabled;
+        }
+
+        // Synchronize auto-align checkbox
+        const autoAlignCheckbox = document.getElementById('autoAlignEnabled');
+        if (autoAlignCheckbox && window.alignmentManager) {
+            autoAlignCheckbox.checked = window.alignmentManager.autoAlignEnabled;
+        }
+
+        // Synchronize grid size range and its display
+        const gridSizeRange = document.getElementById('gridSize');
+        const gridSizeValue = gridSizeRange?.parentElement.querySelector('.range-value');
+        if (gridSizeRange && window.dragManager) {
+            gridSizeRange.value = window.dragManager.gridSize;
+            if (gridSizeValue) {
+                gridSizeValue.textContent = window.dragManager.gridSize + 'px';
+            }
+        }
+    }
+
+
+}
+

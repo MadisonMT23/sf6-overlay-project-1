@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mirroring Resize Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f0f0f0;
+        }
+        .test-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .test-button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .test-button:hover {
+            background: #1d4ed8;
+        }
+        .status {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #10b981;
+        }
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #ef4444;
+        }
+        .info {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #3b82f6;
+        }
+    </style>
+</head>
+<body>
+    <h1>Mirroring Resize Test</h1>
+    
+    <div class="test-container">
+        <h2>Test Instructions</h2>
+        <ol>
+            <li>Open the main overlay page in another tab</li>
+            <li>Enable "Mirror Player Settings" in the Player 2 Colors section</li>
+            <li>Resize Player 1 nameplate or score plate using the drag handles</li>
+            <li>Verify that Player 2 elements are resized to match</li>
+            <li>Disable mirroring and verify Player 2 reverts to original sizes</li>
+        </ol>
+    </div>
+    
+    <div class="test-container">
+        <h2>Test Results</h2>
+        <div id="testResults"></div>
+    </div>
+    
+    <div class="test-container">
+        <h2>Manual Tests</h2>
+        <button class="test-button" onclick="testMirroringEnabled()">Test Mirroring Enabled</button>
+        <button class="test-button" onclick="testMirroringDisabled()">Test Mirroring Disabled</button>
+        <button class="test-button" onclick="testResizeMirroring()">Test Resize Mirroring</button>
+    </div>
+
+    <script>
+        function addStatus(message, type = 'info') {
+            const results = document.getElementById('testResults');
+            const status = document.createElement('div');
+            status.className = `status ${type}`;
+            status.textContent = `${new Date().toLocaleTimeString()}: ${message}`;
+            results.appendChild(status);
+        }
+
+        function testMirroringEnabled() {
+            addStatus('Testing if mirroring can be enabled...', 'info');
+            
+            // Try to access the main page's mirroring functionality
+            try {
+                const mainWindow = window.open('http://localhost:3002', '_blank');
+                if (mainWindow) {
+                    addStatus('Main overlay page opened successfully', 'success');
+                } else {
+                    addStatus('Failed to open main overlay page', 'error');
+                }
+            } catch (error) {
+                addStatus(`Error: ${error.message}`, 'error');
+            }
+        }
+
+        function testMirroringDisabled() {
+            addStatus('Testing mirroring disabled state...', 'info');
+            addStatus('Please manually test by disabling mirroring in the main overlay', 'info');
+        }
+
+        function testResizeMirroring() {
+            addStatus('Testing resize mirroring functionality...', 'info');
+            addStatus('Please manually resize Player 1 elements and verify Player 2 mirrors the changes', 'info');
+        }
+
+        // Initial status
+        addStatus('Test page loaded. Ready to test mirroring functionality.', 'info');
+    </script>
+</body>
+</html>

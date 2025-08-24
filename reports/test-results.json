@@ -1,0 +1,329 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\Madison\\sf6-overlay-project\\playwright.config.js",
+    "rootDir": "C:/Users/Madison/sf6-overlay-project/tests",
+    "forbidOnly": false,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "reporter": [
+      [
+        "html",
+        {
+          "outputFolder": "reports/html"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "reports/test-results.json"
+        }
+      ],
+      [
+        "list",
+        null
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "quiet": false,
+    "projects": [
+      {
+        "outputDir": "C:/Users/Madison/sf6-overlay-project/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "C:/Users/Madison/sf6-overlay-project/tests",
+        "testIgnore": [
+          "**/visual-regression.spec.js"
+        ],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "C:/Users/Madison/sf6-overlay-project/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "firefox",
+        "name": "firefox",
+        "testDir": "C:/Users/Madison/sf6-overlay-project/tests",
+        "testIgnore": [
+          "**/visual-regression.spec.js"
+        ],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "C:/Users/Madison/sf6-overlay-project/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "webkit",
+        "name": "webkit",
+        "testDir": "C:/Users/Madison/sf6-overlay-project/tests",
+        "testIgnore": [
+          "**/visual-regression.spec.js"
+        ],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "C:/Users/Madison/sf6-overlay-project/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "obs-1920x1080",
+        "name": "obs-1920x1080",
+        "testDir": "C:/Users/Madison/sf6-overlay-project/tests",
+        "testIgnore": [
+          "**/visual-regression.spec.js"
+        ],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "C:/Users/Madison/sf6-overlay-project/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "obs-1280x720",
+        "name": "obs-1280x720",
+        "testDir": "C:/Users/Madison/sf6-overlay-project/tests",
+        "testIgnore": [
+          "**/visual-regression.spec.js"
+        ],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "C:/Users/Madison/sf6-overlay-project/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "visual-regression",
+        "name": "visual-regression",
+        "testDir": "C:/Users/Madison/sf6-overlay-project/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/visual-regression.spec.js"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "shard": null,
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.55.0",
+    "workers": 8,
+    "webServer": {
+      "command": "node test-server.js",
+      "port": 3000,
+      "reuseExistingServer": true,
+      "timeout": 120000
+    }
+  },
+  "suites": [
+    {
+      "title": "drag-functionality.spec.js",
+      "file": "drag-functionality.spec.js",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Drag Functionality Tests",
+          "file": "drag-functionality.spec.js",
+          "line": 14,
+          "column": 6,
+          "specs": [],
+          "suites": [
+            {
+              "title": "Basic Drag Operations",
+              "file": "drag-functionality.spec.js",
+              "line": 20,
+              "column": 8,
+              "specs": [
+                {
+                  "title": "should drag player nameplate with real mouse events",
+                  "ok": false,
+                  "tags": [],
+                  "tests": [
+                    {
+                      "timeout": 30000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "chromium",
+                      "projectName": "chromium",
+                      "results": [
+                        {
+                          "workerIndex": 0,
+                          "parallelIndex": 0,
+                          "status": "failed",
+                          "duration": 1332,
+                          "error": {
+                            "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeCloseTo\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m, \u001b[22mprecision\u001b[2m)\u001b[22m\n\nExpected: \u001b[32m140.6217803955078\u001b[39m\nReceived: \u001b[31m150\u001b[39m\n\nExpected precision:    0\nExpected difference: < \u001b[32m0.5\u001b[39m\nReceived difference:   \u001b[31m9.378219604492188\u001b[39m",
+                            "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeCloseTo\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m, \u001b[22mprecision\u001b[2m)\u001b[22m\n\nExpected: \u001b[32m140.6217803955078\u001b[39m\nReceived: \u001b[31m150\u001b[39m\n\nExpected precision:    0\nExpected difference: < \u001b[32m0.5\u001b[39m\nReceived difference:   \u001b[31m9.378219604492188\u001b[39m\n    at C:\\Users\\Madison\\sf6-overlay-project\\tests\\drag-functionality.spec.js:42:34",
+                            "location": {
+                              "file": "C:\\Users\\Madison\\sf6-overlay-project\\tests\\drag-functionality.spec.js",
+                              "column": 34,
+                              "line": 42
+                            },
+                            "snippet": "\u001b[0m \u001b[90m 40 |\u001b[39m       \u001b[36mconst\u001b[39m datasetY \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgetAttribute(\u001b[32m'[data-element=\"player1Name\"]'\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'data-y'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 41 |\u001b[39m       \n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 42 |\u001b[39m       expect(parseInt(datasetX))\u001b[33m.\u001b[39mtoBeCloseTo(finalPos\u001b[33m.\u001b[39mx\u001b[33m,\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 43 |\u001b[39m       expect(parseInt(datasetY))\u001b[33m.\u001b[39mtoBeCloseTo(finalPos\u001b[33m.\u001b[39my\u001b[33m,\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 44 |\u001b[39m     })\u001b[33m;\u001b[39m\n \u001b[90m 45 |\u001b[39m\u001b[0m"
+                          },
+                          "errors": [
+                            {
+                              "location": {
+                                "file": "C:\\Users\\Madison\\sf6-overlay-project\\tests\\drag-functionality.spec.js",
+                                "column": 34,
+                                "line": 42
+                              },
+                              "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeCloseTo\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m, \u001b[22mprecision\u001b[2m)\u001b[22m\n\nExpected: \u001b[32m140.6217803955078\u001b[39m\nReceived: \u001b[31m150\u001b[39m\n\nExpected precision:    0\nExpected difference: < \u001b[32m0.5\u001b[39m\nReceived difference:   \u001b[31m9.378219604492188\u001b[39m\n\n\u001b[0m \u001b[90m 40 |\u001b[39m       \u001b[36mconst\u001b[39m datasetY \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgetAttribute(\u001b[32m'[data-element=\"player1Name\"]'\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'data-y'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 41 |\u001b[39m       \n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 42 |\u001b[39m       expect(parseInt(datasetX))\u001b[33m.\u001b[39mtoBeCloseTo(finalPos\u001b[33m.\u001b[39mx\u001b[33m,\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 43 |\u001b[39m       expect(parseInt(datasetY))\u001b[33m.\u001b[39mtoBeCloseTo(finalPos\u001b[33m.\u001b[39my\u001b[33m,\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 44 |\u001b[39m     })\u001b[33m;\u001b[39m\n \u001b[90m 45 |\u001b[39m\u001b[0m\n\u001b[2m    at C:\\Users\\Madison\\sf6-overlay-project\\tests\\drag-functionality.spec.js:42:34\u001b[22m"
+                            }
+                          ],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2025-08-24T09:08:35.671Z",
+                          "annotations": [],
+                          "attachments": [
+                            {
+                              "name": "screenshot",
+                              "contentType": "image/png",
+                              "path": "C:\\Users\\Madison\\sf6-overlay-project\\test-results\\drag-functionality-Drag-Fu-1ef6e-late-with-real-mouse-events-chromium\\test-failed-1.png"
+                            },
+                            {
+                              "name": "video",
+                              "contentType": "video/webm",
+                              "path": "C:\\Users\\Madison\\sf6-overlay-project\\test-results\\drag-functionality-Drag-Fu-1ef6e-late-with-real-mouse-events-chromium\\video.webm"
+                            },
+                            {
+                              "name": "error-context",
+                              "contentType": "text/markdown",
+                              "path": "C:\\Users\\Madison\\sf6-overlay-project\\test-results\\drag-functionality-Drag-Fu-1ef6e-late-with-real-mouse-events-chromium\\error-context.md"
+                            }
+                          ],
+                          "errorLocation": {
+                            "file": "C:\\Users\\Madison\\sf6-overlay-project\\tests\\drag-functionality.spec.js",
+                            "column": 34,
+                            "line": 42
+                          }
+                        },
+                        {
+                          "workerIndex": 1,
+                          "parallelIndex": 0,
+                          "status": "failed",
+                          "duration": 1459,
+                          "error": {
+                            "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeCloseTo\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m, \u001b[22mprecision\u001b[2m)\u001b[22m\n\nExpected: \u001b[32m140.6217803955078\u001b[39m\nReceived: \u001b[31m150\u001b[39m\n\nExpected precision:    0\nExpected difference: < \u001b[32m0.5\u001b[39m\nReceived difference:   \u001b[31m9.378219604492188\u001b[39m",
+                            "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeCloseTo\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m, \u001b[22mprecision\u001b[2m)\u001b[22m\n\nExpected: \u001b[32m140.6217803955078\u001b[39m\nReceived: \u001b[31m150\u001b[39m\n\nExpected precision:    0\nExpected difference: < \u001b[32m0.5\u001b[39m\nReceived difference:   \u001b[31m9.378219604492188\u001b[39m\n    at C:\\Users\\Madison\\sf6-overlay-project\\tests\\drag-functionality.spec.js:42:34",
+                            "location": {
+                              "file": "C:\\Users\\Madison\\sf6-overlay-project\\tests\\drag-functionality.spec.js",
+                              "column": 34,
+                              "line": 42
+                            },
+                            "snippet": "\u001b[0m \u001b[90m 40 |\u001b[39m       \u001b[36mconst\u001b[39m datasetY \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgetAttribute(\u001b[32m'[data-element=\"player1Name\"]'\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'data-y'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 41 |\u001b[39m       \n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 42 |\u001b[39m       expect(parseInt(datasetX))\u001b[33m.\u001b[39mtoBeCloseTo(finalPos\u001b[33m.\u001b[39mx\u001b[33m,\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 43 |\u001b[39m       expect(parseInt(datasetY))\u001b[33m.\u001b[39mtoBeCloseTo(finalPos\u001b[33m.\u001b[39my\u001b[33m,\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 44 |\u001b[39m     })\u001b[33m;\u001b[39m\n \u001b[90m 45 |\u001b[39m\u001b[0m"
+                          },
+                          "errors": [
+                            {
+                              "location": {
+                                "file": "C:\\Users\\Madison\\sf6-overlay-project\\tests\\drag-functionality.spec.js",
+                                "column": 34,
+                                "line": 42
+                              },
+                              "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeCloseTo\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m, \u001b[22mprecision\u001b[2m)\u001b[22m\n\nExpected: \u001b[32m140.6217803955078\u001b[39m\nReceived: \u001b[31m150\u001b[39m\n\nExpected precision:    0\nExpected difference: < \u001b[32m0.5\u001b[39m\nReceived difference:   \u001b[31m9.378219604492188\u001b[39m\n\n\u001b[0m \u001b[90m 40 |\u001b[39m       \u001b[36mconst\u001b[39m datasetY \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgetAttribute(\u001b[32m'[data-element=\"player1Name\"]'\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'data-y'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 41 |\u001b[39m       \n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 42 |\u001b[39m       expect(parseInt(datasetX))\u001b[33m.\u001b[39mtoBeCloseTo(finalPos\u001b[33m.\u001b[39mx\u001b[33m,\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 43 |\u001b[39m       expect(parseInt(datasetY))\u001b[33m.\u001b[39mtoBeCloseTo(finalPos\u001b[33m.\u001b[39my\u001b[33m,\u001b[39m \u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 44 |\u001b[39m     })\u001b[33m;\u001b[39m\n \u001b[90m 45 |\u001b[39m\u001b[0m\n\u001b[2m    at C:\\Users\\Madison\\sf6-overlay-project\\tests\\drag-functionality.spec.js:42:34\u001b[22m"
+                            }
+                          ],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 1,
+                          "startTime": "2025-08-24T09:08:37.877Z",
+                          "annotations": [],
+                          "attachments": [
+                            {
+                              "name": "screenshot",
+                              "contentType": "image/png",
+                              "path": "C:\\Users\\Madison\\sf6-overlay-project\\test-results\\drag-functionality-Drag-Fu-1ef6e-late-with-real-mouse-events-chromium-retry1\\test-failed-1.png"
+                            },
+                            {
+                              "name": "video",
+                              "contentType": "video/webm",
+                              "path": "C:\\Users\\Madison\\sf6-overlay-project\\test-results\\drag-functionality-Drag-Fu-1ef6e-late-with-real-mouse-events-chromium-retry1\\video.webm"
+                            },
+                            {
+                              "name": "error-context",
+                              "contentType": "text/markdown",
+                              "path": "C:\\Users\\Madison\\sf6-overlay-project\\test-results\\drag-functionality-Drag-Fu-1ef6e-late-with-real-mouse-events-chromium-retry1\\error-context.md"
+                            },
+                            {
+                              "name": "trace",
+                              "contentType": "application/zip",
+                              "path": "C:\\Users\\Madison\\sf6-overlay-project\\test-results\\drag-functionality-Drag-Fu-1ef6e-late-with-real-mouse-events-chromium-retry1\\trace.zip"
+                            }
+                          ],
+                          "errorLocation": {
+                            "file": "C:\\Users\\Madison\\sf6-overlay-project\\tests\\drag-functionality.spec.js",
+                            "column": 34,
+                            "line": 42
+                          }
+                        }
+                      ],
+                      "status": "unexpected"
+                    }
+                  ],
+                  "id": "93c5803ea5121cf52f73-aef37c3884035b9b800d",
+                  "file": "drag-functionality.spec.js",
+                  "line": 21,
+                  "column": 5
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2025-08-24T09:08:34.902Z",
+    "duration": 4630.484,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

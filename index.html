@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Street Fighter 6 Overlay</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="overlay-container">
+        <!-- Player Information Section -->
+        <section class="players-section">
+            <!-- Player 1 -->
+            <div class="player-container player-1">
+                <div class="player-nameplate" data-element="player1Name" data-x="0" data-y="0">
+                    <span class="player-name">Player 1</span>
+                    <div class="resize-handle"></div>
+                </div>
+                <div class="score-plate">
+                    <span class="score">0</span>
+                </div>
+            </div>
+            
+            <!-- Player 2 -->
+            <div class="player-container player-2">
+                <div class="player-nameplate" data-element="player2Name" data-x="0" data-y="0">
+                    <span class="player-name">Player 2</span>
+                    <div class="resize-handle"></div>
+                </div>
+                <div class="score-plate">
+                    <span class="score">0</span>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Round/Match Information Section -->
+        <section class="round-section">
+            <div class="round-nameplate" data-element="timer" data-x="0" data-y="0">
+                <span class="round-text">Winners Finals</span>
+                <span class="match-text">Game 1</span>
+            </div>
+        </section>
+    </main>
+    
+    <!-- Visual feedback elements -->
+    <div id="gridOverlay" class="snap-grid-overlay"></div>
+    <div class="alignment-guides"></div>
+    
+    <!-- Control Panel -->
+    <div class="control-panel collapsed" id="controlPanel">
+        <div class="control-panel-header" id="controlPanelHeader">
+            <span>Overlay Controls</span>
+            <button class="control-panel-toggle" id="controlPanelToggle">⚙️</button>
+        </div>
+        <div class="control-panel-content" id="controlPanelContent">
+            <!-- Player 1 Colors -->
+            <div class="control-group">
+                <div class="control-group-title">Player 1 Colors</div>
+                <div class="form-row">
+                    <label class="form-label" for="player1GradStart">Gradient Start</label>
+                    <input type="color" class="form-input" id="player1GradStart" value="#1e3a8a">
+                </div>
+                <div class="form-row">
+                    <label class="form-label" for="player1GradStop">Gradient Stop</label>
+                    <input type="color" class="form-input" id="player1GradStop" value="#2563eb">
+                </div>
+            </div>
+            
+            <!-- Player 2 Colors -->
+            <div class="control-group">
+                <div class="control-group-title">Player 2 Colors</div>
+                <div class="form-row">
+                    <label class="form-label" for="player2GradStart">Gradient Start</label>
+                    <input type="color" class="form-input" id="player2GradStart" value="#dc2626">
+                </div>
+                <div class="form-row">
+                    <label class="form-label" for="player2GradStop">Gradient Stop</label>
+                    <input type="color" class="form-input" id="player2GradStop" value="#ef4444">
+                </div>
+                <div class="form-row">
+                    <label class="form-label" for="mirrorPlayerSettings">
+                        <input type="checkbox" id="mirrorPlayerSettings" style="margin-right: 8px;">
+                        Mirror Player Settings
+                    </label>
+                </div>
+            </div>
+            
+            <!-- Score Plate Colors -->
+            <div class="control-group">
+                <div class="control-group-title">Score Plate Colors</div>
+                <div class="form-row">
+                    <label class="form-label" for="scorePlateGradStart">Gradient Start</label>
+                    <input type="color" class="form-input" id="scorePlateGradStart" value="#2a2a2a">
+                </div>
+                <div class="form-row">
+                    <label class="form-label" for="scorePlateGradStop">Gradient Stop</label>
+                    <input type="color" class="form-input" id="scorePlateGradStop" value="#000000">
+                </div>
+            </div>
+            
+            <!-- Round Plate -->
+            <div class="control-group">
+                <div class="control-group-title">Round Plate</div>
+                <div class="form-row">
+                    <label class="form-label" for="roundPlateGradStart">Gradient Start</label>
+                    <input type="color" class="form-input" id="roundPlateGradStart" value="#fbbf24">
+                </div>
+                <div class="form-row">
+                    <label class="form-label" for="roundPlateGradStop">Gradient Stop</label>
+                    <input type="color" class="form-input" id="roundPlateGradStop" value="#f59e0b">
+                </div>
+            </div>
+            
+            <!-- Typography -->
+            <div class="control-group">
+                <div class="control-group-title">Typography</div>
+                <div class="form-row">
+                    <label class="form-label" for="fontFamily">Font Family</label>
+                    <select class="form-input" id="fontFamily">
+                        <option value="'Arial', 'Helvetica', sans-serif">Arial</option>
+                        <option value="'Impact', 'Arial Black', sans-serif">Impact</option>
+                        <option value="'Trebuchet MS', 'Helvetica', sans-serif">Trebuchet MS</option>
+                        <option value="'Verdana', 'Geneva', sans-serif">Verdana</option>
+                        <option value="'Georgia', 'Times', serif">Georgia</option>
+                        <option value="'Times New Roman', 'Times', serif">Times New Roman</option>
+                        <option value="'Courier New', 'Courier', monospace">Courier New</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label class="form-label" for="fontSizeName">Player Name Size</label>
+                    <input type="range" class="form-input" id="fontSizeName" min="14" max="36" value="22">
+                    <div class="range-value">22px</div>
+                </div>
+                <div class="form-row">
+                    <label class="form-label" for="fontSizeScore">Score Size</label>
+                    <input type="range" class="form-input" id="fontSizeScore" min="20" max="48" value="28">
+                    <div class="range-value">28px</div>
+                </div>
+                <div class="form-row">
+                    <label class="form-label" for="fontSizeRound">Round Text Size</label>
+                    <input type="range" class="form-input" id="fontSizeRound" min="12" max="28" value="18">
+                    <div class="range-value">18px</div>
+                </div>
+                <div class="form-row">
+                    <label class="form-label" for="roundTextColor">Round Text Color</label>
+                    <input type="color" class="form-input" id="roundTextColor" value="#1f2937">
+                </div>
+            </div>
+            
+
+            
+            <!-- Alignment & Grid -->
+            <div class="control-group">
+                <div class="control-group-title">Alignment & Grid</div>
+                <div class="form-row">
+                    <label class="form-label" for="autoAlignEnabled">
+                        <input type="checkbox" id="autoAlignEnabled" style="margin-right: 8px;">
+                        Auto-align Round Plate
+                    </label>
+                </div>
+                <div class="form-row">
+                    <label class="form-label" for="snapToGrid">
+                        <input type="checkbox" id="snapToGrid" style="margin-right: 8px;">
+                        Snap to Grid
+                    </label>
+                </div>
+
+            </div>
+            
+            <!-- Configuration -->
+            <div class="control-group">
+                <div class="control-group-title">Configuration</div>
+                <div class="form-row">
+                    <button type="button" class="form-input" id="saveConfig" style="background: #059669; color: white; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; font-size: 12px;">Save Layout</button>
+                </div>
+                <div class="form-row">
+                    <button type="button" class="form-input" id="loadConfig" style="background: #2563eb; color: white; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; font-size: 12px;">Load Layout</button>
+                </div>
+                <div class="form-row">
+                    <button type="button" class="form-input" id="exportConfig" style="background: #7c3aed; color: white; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; font-size: 12px;">Export JSON</button>
+                </div>
+                <div class="form-row">
+                    <button type="button" class="form-input" id="importConfig" style="background: #dc2626; color: white; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; font-size: 12px;">Import JSON</button>
+                </div>
+                <input type="file" id="importFile" accept=".json" style="display: none;">
+            </div>
+        </div>
+    </div>
+    
+
+    
+    <script src="script.js"></script>
+    
+    <!-- Configuration button event handlers -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Auto-align checkbox handler
+            const autoAlignCheckbox = document.getElementById('autoAlignEnabled');
+            if (autoAlignCheckbox) {
+                autoAlignCheckbox.addEventListener('change', (e) => {
+                    if (window.alignmentManager) {
+                        window.alignmentManager.autoAlignEnabled = e.target.checked;
+                        // Call auto-align immediately when enabled
+                        if (e.target.checked) {
+                            window.alignmentManager.autoAlign();
+                        }
+                    }
+                });
+            }
+            
+            // Snap to grid checkbox handler
+            const snapToGridCheckbox = document.getElementById('snapToGrid');
+            if (snapToGridCheckbox) {
+                snapToGridCheckbox.addEventListener('change', (e) => {
+                    if (window.dragManager) {
+                        window.dragManager.snapEnabled = e.target.checked;
+                    }
+                });
+            }
+            
+
+            
+            // Save configuration button
+            const saveConfigBtn = document.getElementById('saveConfig');
+            if (saveConfigBtn) {
+                saveConfigBtn.addEventListener('click', () => {
+                    if (window.configManager) {
+                        window.configManager.saveConfiguration();
+                        saveConfigBtn.textContent = 'Saved!';
+                        setTimeout(() => {
+                            saveConfigBtn.textContent = 'Save Layout';
+                        }, 2000);
+                    }
+                });
+            }
+            
+            // Load configuration button
+            const loadConfigBtn = document.getElementById('loadConfig');
+            if (loadConfigBtn) {
+                loadConfigBtn.addEventListener('click', () => {
+                    if (window.configManager) {
+                        const success = window.configManager.loadConfiguration();
+                        loadConfigBtn.textContent = success ? 'Loaded!' : 'No Config';
+                        setTimeout(() => {
+                            loadConfigBtn.textContent = 'Load Layout';
+                        }, 2000);
+                    }
+                });
+            }
+            
+            // Export configuration button
+            const exportConfigBtn = document.getElementById('exportConfig');
+            if (exportConfigBtn) {
+                exportConfigBtn.addEventListener('click', () => {
+                    if (window.configManager) {
+                        window.configManager.exportConfiguration();
+                        exportConfigBtn.textContent = 'Exported!';
+                        setTimeout(() => {
+                            exportConfigBtn.textContent = 'Export JSON';
+                        }, 2000);
+                    }
+                });
+            }
+            
+            // Import configuration button
+            const importConfigBtn = document.getElementById('importConfig');
+            const importFileInput = document.getElementById('importFile');
+            if (importConfigBtn && importFileInput) {
+                importConfigBtn.addEventListener('click', () => {
+                    importFileInput.click();
+                });
+                
+                importFileInput.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (file && window.configManager) {
+                        window.configManager.importConfiguration(file)
+                            .then(() => {
+                                importConfigBtn.textContent = 'Imported!';
+                                setTimeout(() => {
+                                    importConfigBtn.textContent = 'Import JSON';
+                                }, 2000);
+                            })
+                            .catch(() => {
+                                importConfigBtn.textContent = 'Error!';
+                                setTimeout(() => {
+                                    importConfigBtn.textContent = 'Import JSON';
+                                }, 2000);
+                            });
+                    }
+                    e.target.value = ''; // Reset file input
+                });
+            }
+        });
+    </script>
+</body>
+</html>
