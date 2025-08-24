@@ -7,28 +7,36 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+    <!-- Mode Toggle -->
+    <div class="mode-toggle">
+        <button id="modeToggle" class="mode-toggle-btn">
+            <span class="mode-icon">🎨</span>
+            <span class="mode-text">Design Mode</span>
+        </button>
+    </div>
+
     <main class="overlay-container">
         <!-- Player Information Section -->
         <section class="players-section">
             <!-- Player 1 -->
             <div class="player-container player-1">
                 <div class="player-nameplate" data-element="player1Name" data-x="0" data-y="0">
-                    <span class="player-name">Player 1</span>
+                    <span class="player-name" id="player1NameDisplay">Player 1</span>
                     <div class="resize-handle"></div>
                 </div>
                 <div class="score-plate">
-                    <span class="score">0</span>
+                    <span class="score" id="player1ScoreDisplay">0</span>
                 </div>
             </div>
             
             <!-- Player 2 -->
             <div class="player-container player-2">
                 <div class="player-nameplate" data-element="player2Name" data-x="0" data-y="0">
-                    <span class="player-name">Player 2</span>
+                    <span class="player-name" id="player2NameDisplay">Player 2</span>
                     <div class="resize-handle"></div>
                 </div>
                 <div class="score-plate">
-                    <span class="score">0</span>
+                    <span class="score" id="player2ScoreDisplay">0</span>
                 </div>
             </div>
         </section>
@@ -36,8 +44,8 @@
         <!-- Round/Match Information Section -->
         <section class="round-section">
             <div class="round-nameplate" data-element="timer" data-x="0" data-y="0">
-                <span class="round-text">Winners Finals</span>
-                <span class="match-text">Game 1</span>
+                <span class="round-text" id="roundTextDisplay">Winners Finals</span>
+                <span class="match-text" id="matchTextDisplay">Game 1</span>
             </div>
         </section>
     </main>
@@ -46,10 +54,107 @@
     <div id="gridOverlay" class="snap-grid-overlay"></div>
     <div class="alignment-guides"></div>
     
+    <!-- Match Mode Panel (Hidden by default) -->
+    <div class="match-panel" id="matchPanel">
+        <div class="match-panel-header">
+            <span>Match Controls</span>
+            <button class="match-panel-toggle" id="matchPanelToggle">📊</button>
+        </div>
+        <div class="match-panel-content">
+            <!-- Player 1 Info -->
+            <div class="match-control-group">
+                <div class="match-control-group-title">Player 1</div>
+                <div class="match-form-row">
+                    <label class="match-form-label" for="player1NameInput">Name</label>
+                    <input type="text" class="match-form-input" id="player1NameInput" value="Player 1" maxlength="20">
+                </div>
+                <div class="match-form-row">
+                    <label class="match-form-label" for="player1ScoreInput">Score</label>
+                    <div class="score-controls">
+                        <button class="score-btn" id="player1ScoreMinus">-</button>
+                        <input type="number" class="match-form-input score-input" id="player1ScoreInput" value="0" min="0" max="99">
+                        <button class="score-btn" id="player1ScorePlus">+</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Player 2 Info -->
+            <div class="match-control-group">
+                <div class="match-control-group-title">Player 2</div>
+                <div class="match-form-row">
+                    <label class="match-form-label" for="player2NameInput">Name</label>
+                    <input type="text" class="match-form-input" id="player2NameInput" value="Player 2" maxlength="20">
+                </div>
+                <div class="match-form-row">
+                    <label class="match-form-label" for="player2ScoreInput">Score</label>
+                    <div class="score-controls">
+                        <button class="score-btn" id="player2ScoreMinus">-</button>
+                        <input type="number" class="match-form-input score-input" id="player2ScoreInput" value="0" min="0" max="99">
+                        <button class="score-btn" id="player2ScorePlus">+</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Round Info -->
+            <div class="match-control-group">
+                <div class="match-control-group-title">Round Information</div>
+                <div class="match-form-row">
+                    <label class="match-form-label" for="roundTextInput">Round Name</label>
+                    <select class="match-form-input" id="roundTextInput">
+                        <option value="Winners Finals">Winners Finals</option>
+                        <option value="Losers Finals">Losers Finals</option>
+                        <option value="Grand Finals">Grand Finals</option>
+                        <option value="Winners Semifinals">Winners Semifinals</option>
+                        <option value="Losers Semifinals">Losers Semifinals</option>
+                        <option value="Winners Quarterfinals">Winners Quarterfinals</option>
+                        <option value="Losers Quarterfinals">Losers Quarterfinals</option>
+                        <option value="Winners Round 1">Winners Round 1</option>
+                        <option value="Losers Round 1">Losers Round 1</option>
+                        <option value="Pools">Pools</option>
+                        <option value="Top 8">Top 8</option>
+                        <option value="Top 16">Top 16</option>
+                        <option value="Top 32">Top 32</option>
+                        <option value="Finals">Finals</option>
+                        <option value="Semifinals">Semifinals</option>
+                        <option value="Quarterfinals">Quarterfinals</option>
+                    </select>
+                </div>
+                <div class="match-form-row">
+                    <label class="match-form-label" for="matchTextInput">Game Number</label>
+                    <select class="match-form-input" id="matchTextInput">
+                        <option value="Game 1">Game 1</option>
+                        <option value="Game 2">Game 2</option>
+                        <option value="Game 3">Game 3</option>
+                        <option value="Game 4">Game 4</option>
+                        <option value="Game 5">Game 5</option>
+                        <option value="Game 6">Game 6</option>
+                        <option value="Game 7">Game 7</option>
+                        <option value="Game 8">Game 8</option>
+                        <option value="Game 9">Game 9</option>
+                        <option value="Game 10">Game 10</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="match-control-group">
+                <div class="match-control-group-title">Quick Actions</div>
+                <div class="match-form-row">
+                    <button class="match-action-btn" id="resetScores">Reset Scores</button>
+                    <button class="match-action-btn" id="nextGame">Next Game</button>
+                </div>
+                <div class="match-form-row">
+                    <button class="match-action-btn" id="swapPlayers">Swap Players</button>
+                    <button class="match-action-btn" id="resetMatch">Reset Match</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
     <!-- Control Panel -->
-    <div class="control-panel collapsed" id="controlPanel">
+    <div class="control-panel" id="controlPanel">
         <div class="control-panel-header" id="controlPanelHeader">
-            <span>Overlay Controls</span>
+            <span>Design Controls</span>
             <button class="control-panel-toggle" id="controlPanelToggle">⚙️</button>
         </div>
         <div class="control-panel-content" id="controlPanelContent">
@@ -147,8 +252,6 @@
                 </div>
             </div>
             
-
-            
             <!-- Alignment & Grid -->
             <div class="control-group">
                 <div class="control-group-title">Alignment & Grid</div>
@@ -164,7 +267,6 @@
                         Snap to Grid
                     </label>
                 </div>
-
             </div>
             
             <!-- Configuration -->
@@ -186,8 +288,6 @@
             </div>
         </div>
     </div>
-    
-
     
     <script src="script.js"></script>
     
@@ -217,8 +317,6 @@
                     }
                 });
             }
-            
-
             
             // Save configuration button
             const saveConfigBtn = document.getElementById('saveConfig');

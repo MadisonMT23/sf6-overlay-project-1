@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Match Panel</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: #1a1a1a;
+            color: white;
+        }
+        
+        .debug-controls {
+            margin-bottom: 20px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            background: #333;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        button:hover {
+            background: #555;
+        }
+        
+        .match-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 300px;
+            background: rgba(0, 0, 0, 0.9);
+            border-radius: 12px;
+            color: white;
+            z-index: 9999;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: none;
+        }
+        
+        .match-panel.expanded {
+            transform: translateX(0);
+        }
+        
+        body.match-mode .match-panel {
+            display: block !important;
+            transform: translateX(100%);
+        }
+        
+        body.match-mode .match-panel.expanded {
+            transform: translateX(0) !important;
+        }
+        
+        body.design-mode .match-panel {
+            display: none !important;
+        }
+        
+        .match-panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px 12px 0 0;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        .match-panel-content {
+            padding: 20px;
+        }
+        
+        .debug-info {
+            background: #333;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body class="design-mode">
+    <div class="debug-controls">
+        <button onclick="switchMode('design')">Design Mode</button>
+        <button onclick="switchMode('match')">Match Mode</button>
+        <button onclick="toggleMatchPanel()">Toggle Match Panel</button>
+        <button onclick="checkStyles()">Check Styles</button>
+    </div>
+    
+    <div class="match-panel" id="matchPanel">
+        <div class="match-panel-header">
+            <span>Match Controls</span>
+            <button onclick="toggleMatchPanel()">📊</button>
+        </div>
+        <div class="match-panel-content">
+            <p>This is the match panel content.</p>
+            <p>It should be visible when in match mode.</p>
+        </div>
+    </div>
+    
+    <div class="debug-info" id="debugInfo">
+        <h3>Debug Information</h3>
+        <div id="debugOutput">Click "Check Styles" to see current state</div>
+    </div>
+    
+    <script>
+        function switchMode(mode) {
+            document.body.className = mode + '-mode';
+            const matchPanel = document.getElementById('matchPanel');
+            
+            if (mode === 'match') {
+                matchPanel.style.display = 'block';
+                matchPanel.style.visibility = 'visible';
+                matchPanel.style.opacity = '1';
+                matchPanel.classList.remove('expanded');
+                console.log('Switched to match mode');
+            } else {
+                matchPanel.style.display = 'none';
+                matchPanel.style.visibility = 'hidden';
+                matchPanel.classList.remove('expanded');
+                console.log('Switched to design mode');
+            }
+            
+            checkStyles();
+        }
+        
+        function toggleMatchPanel() {
+            const matchPanel = document.getElementById('matchPanel');
+            matchPanel.classList.toggle('expanded');
+            checkStyles();
+        }
+        
+        function checkStyles() {
+            const matchPanel = document.getElementById('matchPanel');
+            const computedStyle = window.getComputedStyle(matchPanel);
+            const bodyClass = document.body.className;
+            
+            const debugInfo = {
+                bodyClass: bodyClass,
+                display: computedStyle.display,
+                visibility: computedStyle.visibility,
+                opacity: computedStyle.opacity,
+                transform: computedStyle.transform,
+                hasExpandedClass: matchPanel.classList.contains('expanded'),
+                inlineDisplay: matchPanel.style.display,
+                inlineVisibility: matchPanel.style.visibility,
+                inlineOpacity: matchPanel.style.opacity
+            };
+            
+            const debugOutput = document.getElementById('debugOutput');
+            debugOutput.innerHTML = `
+                <strong>Body Class:</strong> ${debugInfo.bodyClass}<br>
+                <strong>Computed Display:</strong> ${debugInfo.display}<br>
+                <strong>Computed Visibility:</strong> ${debugInfo.visibility}<br>
+                <strong>Computed Opacity:</strong> ${debugInfo.opacity}<br>
+                <strong>Computed Transform:</strong> ${debugInfo.transform}<br>
+                <strong>Has Expanded Class:</strong> ${debugInfo.hasExpandedClass}<br>
+                <strong>Inline Display:</strong> ${debugInfo.inlineDisplay}<br>
+                <strong>Inline Visibility:</strong> ${debugInfo.inlineVisibility}<br>
+                <strong>Inline Opacity:</strong> ${debugInfo.inlineOpacity}<br>
+            `;
+            
+            console.log('Debug Info:', debugInfo);
+        }
+        
+        // Initial check
+        checkStyles();
+    </script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Visibility Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #1a1a1a;
+            color: white;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #333;
+            border-radius: 8px;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .status.success { background: #4CAF50; }
+        .status.error { background: #f44336; }
+        .status.info { background: #2196F3; }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover { background: #0056b3; }
+        .panel-info {
+            background: #333;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Panel Visibility Test</h1>
+    
+    <div class="test-section">
+        <h2>Test Instructions</h2>
+        <p>This page will help verify that the panels are working correctly:</p>
+        <ol>
+            <li>Open the main application at <a href="http://localhost:3000" target="_blank">http://localhost:3000</a></li>
+            <li>Check that in Design Mode, only the control panel is visible and expanded</li>
+            <li>Switch to Match Mode and check that only the match panel is visible and expanded</li>
+            <li>Report any issues below</li>
+        </ol>
+    </div>
+
+    <div class="test-section">
+        <h2>Expected Behavior</h2>
+        <div class="status info">
+            <strong>Design Mode:</strong> Control panel should be visible and expanded by default. Match panel should be hidden.
+        </div>
+        <div class="status info">
+            <strong>Match Mode:</strong> Match panel should be visible and expanded by default. Control panel should be hidden.
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Current CSS Rules Applied</h2>
+        <div class="panel-info">
+            <strong>Control Panel Default:</strong> transform: translateX(0) (expanded)<br>
+            <strong>Match Panel Default:</strong> transform: translateX(0) (expanded)<br>
+            <strong>Design Mode:</strong> body.design-mode .match-panel { display: none !important; }<br>
+            <strong>Match Mode:</strong> body.match-mode .control-panel { display: none !important; }
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test Results</h2>
+        <button onclick="document.getElementById('result1').style.display='block'">✅ Design Mode Working</button>
+        <button onclick="document.getElementById('result2').style.display='block'">✅ Match Mode Working</button>
+        <button onclick="document.getElementById('result3').style.display='block'">❌ Issues Found</button>
+        
+        <div id="result1" class="status success" style="display:none;">
+            Design Mode: Control panel is visible and expanded, match panel is hidden ✓
+        </div>
+        <div id="result2" class="status success" style="display:none;">
+            Match Mode: Match panel is visible and expanded, control panel is hidden ✓
+        </div>
+        <div id="result3" class="status error" style="display:none;">
+            <strong>Issues Found:</strong><br>
+            <textarea rows="4" cols="50" placeholder="Describe the issues you found..."></textarea>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Quick Links</h2>
+        <a href="http://localhost:3000" target="_blank"><button>Open Main Application</button></a>
+        <a href="test-both-panels.html" target="_blank"><button>Open Panel Test Page</button></a>
+    </div>
+</body>
+</html>

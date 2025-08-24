@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mode Switching Fixes Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f0f0f0;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .test-button:hover {
+            background: #0056b3;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+    </style>
+</head>
+<body>
+    <h1>Mode Switching Fixes Test</h1>
+    
+    <div class="test-section">
+        <h2>Test Instructions</h2>
+        <p>This test page helps verify that the mode switching fixes work correctly:</p>
+        <ol>
+            <li>Open the main application in another tab/window</li>
+            <li>Switch to Match Mode using the mode toggle button</li>
+            <li>Verify that the match panel appears and can be expanded</li>
+            <li>Verify that score plates maintain their parallelogram shape (not square)</li>
+            <li>Switch back to Design Mode and verify everything works as expected</li>
+        </ol>
+    </div>
+    
+    <div class="test-section">
+        <h2>Expected Behavior</h2>
+        <div class="status info">
+            <strong>Match Panel:</strong> Should slide in from the right when in Match Mode and the toggle is clicked
+        </div>
+        <div class="status info">
+            <strong>Score Plates:</strong> Should maintain their skewed parallelogram shape in both modes
+        </div>
+        <div class="status info">
+            <strong>Mode Switching:</strong> Should smoothly transition between Design and Match modes
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h2>CSS Fixes Applied</h2>
+        <ul>
+            <li>Added explicit display rules for match panel in match mode</li>
+            <li>Ensured transforms are preserved even when drag functionality is disabled</li>
+            <li>Added CSS rules to maintain element shapes across mode switches</li>
+            <li>Fixed transform application in JavaScript when switching modes</li>
+        </ul>
+    </div>
+    
+    <div class="test-section">
+        <h2>Debug Information</h2>
+        <button class="test-button" onclick="checkModeStatus()">Check Current Mode</button>
+        <button class="test-button" onclick="checkMatchPanel()">Check Match Panel</button>
+        <button class="test-button" onclick="checkTransforms()">Check Transforms</button>
+        <div id="debug-output"></div>
+    </div>
+
+    <script>
+        function checkModeStatus() {
+            const body = document.body;
+            const isMatchMode = body.classList.contains('match-mode');
+            const isDesignMode = body.classList.contains('design-mode');
+            
+            document.getElementById('debug-output').innerHTML = `
+                <div class="status ${isMatchMode ? 'success' : 'info'}">
+                    <strong>Mode Status:</strong><br>
+                    Match Mode: ${isMatchMode}<br>
+                    Design Mode: ${isDesignMode}<br>
+                    Body Classes: ${body.className}
+                </div>
+            `;
+        }
+        
+        function checkMatchPanel() {
+            const matchPanel = document.getElementById('matchPanel');
+            if (matchPanel) {
+                const display = getComputedStyle(matchPanel).display;
+                const transform = getComputedStyle(matchPanel).transform;
+                const hasExpanded = matchPanel.classList.contains('expanded');
+                
+                document.getElementById('debug-output').innerHTML = `
+                    <div class="status info">
+                        <strong>Match Panel Status:</strong><br>
+                        Display: ${display}<br>
+                        Transform: ${transform}<br>
+                        Has Expanded Class: ${hasExpanded}<br>
+                        Visible: ${display !== 'none' && transform !== 'matrix(1, 0, 0, 1, 0, 0)'}
+                    </div>
+                `;
+            } else {
+                document.getElementById('debug-output').innerHTML = `
+                    <div class="status error">
+                        <strong>Error:</strong> Match panel element not found
+                    </div>
+                `;
+            }
+        }
+        
+        function checkTransforms() {
+            const scorePlates = document.querySelectorAll('.score-plate');
+            let transformInfo = '';
+            
+            scorePlates.forEach((plate, index) => {
+                const transform = getComputedStyle(plate).transform;
+                const extraTransform = getComputedStyle(plate).getPropertyValue('--extra-transform');
+                transformInfo += `
+                    <div class="status info">
+                        <strong>Score Plate ${index + 1}:</strong><br>
+                        Transform: ${transform}<br>
+                        --extra-transform: ${extraTransform}<br>
+                        Is Skewed: ${transform.includes('skew')}
+                    </div>
+                `;
+            });
+            
+            document.getElementById('debug-output').innerHTML = transformInfo || `
+                <div class="status error">
+                    <strong>Error:</strong> No score plates found
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>

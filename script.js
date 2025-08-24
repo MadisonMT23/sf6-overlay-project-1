@@ -426,6 +426,21 @@ class DragManager {
         this._gridSize = value;
         document.documentElement.style.setProperty('--grid-size', value + 'px');
     }
+    
+    // Method to enable/disable drag functionality
+    setEnabled(enabled) {
+        this.elements.forEach(element => {
+            if (enabled) {
+                element.classList.add('draggable');
+                element.style.pointerEvents = 'auto';
+            } else {
+                element.classList.remove('draggable');
+                element.style.pointerEvents = 'none';
+                // Ensure transforms are preserved when drag is disabled
+                element.style.transform = getComputedStyle(element).getPropertyValue('--extra-transform') || 'none';
+            }
+        });
+    }
 }
 
 /**
@@ -662,6 +677,22 @@ class ResizeManager {
             element.style.width = '';
             element.style.height = '';
             element.classList.remove('resizing');
+        });
+    }
+    
+    // Method to enable/disable resize functionality
+    setEnabled(enabled) {
+        this.elements.forEach(element => {
+            const handles = element.querySelectorAll('.resize-handle');
+            handles.forEach(handle => {
+                if (enabled) {
+                    handle.style.display = 'block';
+                    handle.style.pointerEvents = 'auto';
+                } else {
+                    handle.style.display = 'none';
+                    handle.style.pointerEvents = 'none';
+                }
+            });
         });
     }
 }
@@ -1026,98 +1057,473 @@ class ControlPanel {
     }
 }
 
-// Initialize all functionality when DOM is loaded
-document.addEventListener('DOMContentLoaded', () => {
-    // Initialize all managers
-    window.dragManager = new DragManager();
-    window.resizeManager = new ResizeManager();
-    window.controlPanel = new ControlPanel();
-    window.alignmentManager = new AlignmentManager();
-    window.configManager = new ConfigurationManager();
-    
-
-    
-    // Add keyboard shortcuts with browser conflict guards
-    document.addEventListener('keydown', (e) => {
-        // Check if we're in OBS, headless browser, or dev mode
-        const isOBS = /OBS|Headless/.test(navigator.userAgent);
-        const isDev = window.__DEV__ || window.location.search.includes('dev=1');
-        const allowShortcuts = isOBS || isDev;
+/**
+ * Mode Manager for SF6 Overlay
+ * Handles switching between Design Mode and Match Mode
+ */
+class ModeManager {
+    constructor() {
+        this.currentMode = 'design'; // 'design' or 'match'
+        this.modeToggle = null;
+        this.matchPanel = null;
+        this.matchPanelToggle = null;
         
-        if ((e.ctrlKey || e.metaKey) && e.key === 'r') {
-            if (allowShortcuts) {
-                e.preventDefault();
-                window.dragManager.resetPositions();
-                window.resizeManager.resetSizes();
-                console.log('Reset all element positions and sizes');
-            }
-        }
-        
-        if ((e.ctrlKey || e.metaKey) && e.key === 'd') {
-            if (allowShortcuts) {
-                e.preventDefault();
-                window.controlPanel.resetToDefaults();
-                console.log('Reset all styling to defaults');
-            }
-        }
-        
-        if (e.key === 'g' || e.key === 'G') {
-            // Single key shortcuts are generally safe
-            e.preventDefault();
-            window.dragManager.snapEnabled = !window.dragManager.snapEnabled;
-            const snapCheckbox = document.getElementById('snapToGrid');
-            if (snapCheckbox) {
-                snapCheckbox.checked = window.dragManager.snapEnabled;
-            }
-            console.log('Snap to grid:', window.dragManager.snapEnabled ? 'enabled' : 'disabled');
-        }
-        
-        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
-            if (allowShortcuts) {
-                e.preventDefault();
-                window.configManager.saveConfiguration();
-                console.log('Configuration saved');
-            }
-        }
-        
-        if ((e.ctrlKey || e.metaKey) && e.key === 'l') {
-            if (allowShortcuts) {
-                e.preventDefault();
-                window.configManager.loadConfiguration();
-                console.log('Configuration loaded');
-            }
-        }
-        
-
-    });
-    
-    console.log('SF6 Overlay interactive controls initialized');
-    console.log('Controls:');
-    console.log('- Drag elements to move them');
-    console.log('- Hover over elements to see resize handles');
-    console.log('- Use control panel (top-right) for live customization');
-    console.log('- Ctrl+R (or Cmd+R) to reset positions and sizes');
-    console.log('- Ctrl+D (or Cmd+D) to reset styling to defaults');
-    console.log('- G to toggle snap-to-grid');
-    console.log('- Ctrl+S (or Cmd+S) to save configuration');
-    console.log('- Ctrl+L (or Cmd+L) to load configuration');
-});
-
-// Prevent default drag behavior on images and other elements
-document.addEventListener('dragstart', (e) => {
-    e.preventDefault();
-});
-
-// Handle window resize to maintain element positions
-window.addEventListener('resize', () => {
-    if (window.dragManager) {
-        // Optionally adjust positions on resize
-        const positions = window.dragManager.getPositions();
-        setTimeout(() => {
-            window.dragManager.setPositions(positions);
-        }, 100);
+        this.init();
     }
-});
+    
+    init() {
+        this.modeToggle = document.getElementById('modeToggle');
+        this.matchPanel = document.getElementById('matchPanel');
+        this.matchPanelToggle = document.getElementById('matchPanelToggle');
+        
+        console.log('ModeManager init:', {
+            modeToggle: !!this.modeToggle,
+            matchPanel: !!this.matchPanel,
+            matchPanelToggle: !!this.matchPanelToggle
+        });
+        
+        if (!this.modeToggle) {
+            console.error('Mode toggle button not found');
+            return;
+        }
+        
+        // Set up mode toggle
+        this.modeToggle.addEventListener('click', () => {
+            console.log('Mode toggle clicked');
+            this.toggleMode();
+        });
+        
+        // Set up match panel toggle
+        if (this.matchPanelToggle && this.matchPanel) {
+            this.matchPanelToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                console.log('Match panel toggle clicked');
+                this.toggleMatchPanel();
+            });
+            
+            this.matchPanel.addEventListener('click', (e) => {
+                if (e.target === this.matchPanel) {
+                    this.toggleMatchPanel();
+                }
+            });
+        } else {
+            console.error('Match panel elements not found:', {
+                matchPanel: !!this.matchPanel,
+                matchPanelToggle: !!this.matchPanelToggle
+            });
+        }
+        
+        // Initialize in design mode
+        this.setMode('design');
+    }
+    
+    toggleMode() {
+        const newMode = this.currentMode === 'design' ? 'match' : 'design';
+        this.setMode(newMode);
+    }
+    
+    setMode(mode) {
+        this.currentMode = mode;
+        
+        // Update body class
+        document.body.className = mode === 'match' ? 'match-mode' : 'design-mode';
+        
+        // Update mode toggle button
+        if (this.modeToggle) {
+            const modeIcon = this.modeToggle.querySelector('.mode-icon');
+            const modeText = this.modeToggle.querySelector('.mode-text');
+            
+            if (mode === 'match') {
+                modeIcon.textContent = '📊';
+                modeText.textContent = 'Match Mode';
+                this.modeToggle.classList.add('match-mode');
+            } else {
+                modeIcon.textContent = '🎨';
+                modeText.textContent = 'Design Mode';
+                this.modeToggle.classList.remove('match-mode');
+            }
+        }
+        
+        // Show/hide appropriate panels based on mode
+        if (this.matchPanel) {
+            if (mode === 'match') {
+                // Show match panel in match mode
+                this.matchPanel.style.display = 'block';
+                this.matchPanel.style.visibility = 'visible';
+                this.matchPanel.style.opacity = '1';
+                this.matchPanel.classList.add('expanded');
+                console.log('Match panel should now be visible in match mode');
+            } else {
+                // Hide match panel in design mode
+                this.matchPanel.style.display = 'none';
+                this.matchPanel.style.visibility = 'hidden';
+                this.matchPanel.classList.remove('expanded');
+                console.log('Match panel should now be hidden in design mode');
+            }
+        }
+        
+        // Enable/disable drag and resize functionality
+        if (window.dragManager) {
+            window.dragManager.setEnabled(mode === 'design');
+        }
+        if (window.resizeManager) {
+            window.resizeManager.setEnabled(mode === 'design');
+        }
+        
+        // Ensure transforms are preserved when switching modes
+        if (mode === 'match') {
+            // Force refresh of transforms for all elements
+            const elements = document.querySelectorAll('.player-nameplate, .score-plate, .round-nameplate');
+            elements.forEach(element => {
+                const extraTransform = getComputedStyle(element).getPropertyValue('--extra-transform');
+                if (extraTransform && extraTransform !== 'none') {
+                    element.style.transform = extraTransform;
+                }
+            });
+        }
+        
+        console.log(`Switched to ${mode} mode`);
+    }
+    
+    toggleMatchPanel() {
+        if (this.matchPanel) {
+            console.log('Toggling match panel, current state:', {
+                hasExpandedClass: this.matchPanel.classList.contains('expanded'),
+                display: this.matchPanel.style.display,
+                transform: this.matchPanel.style.transform
+            });
+            this.matchPanel.classList.toggle('expanded');
+            console.log('After toggle:', {
+                hasExpandedClass: this.matchPanel.classList.contains('expanded'),
+                display: this.matchPanel.style.display,
+                transform: this.matchPanel.style.transform
+            });
+        } else {
+            console.error('Match panel not found in toggleMatchPanel');
+        }
+    }
+    
+    getCurrentMode() {
+        return this.currentMode;
+    }
+}
+
+/**
+ * Match Manager for SF6 Overlay
+ * Handles real-time editing of player names, scores, and round information
+ */
+class MatchManager {
+    constructor() {
+        this.player1Name = 'Player 1';
+        this.player2Name = 'Player 2';
+        this.player1Score = 0;
+        this.player2Score = 0;
+        this.roundText = 'Winners Finals';
+        this.matchText = 'Game 1';
+        this.currentGame = 1;
+        
+        this.init();
+    }
+    
+    init() {
+        this.setupInputs();
+        this.setupScoreControls();
+        this.setupActionButtons();
+        this.updateDisplay();
+    }
+    
+    setupInputs() {
+        // Player name inputs
+        const player1NameInput = document.getElementById('player1NameInput');
+        const player2NameInput = document.getElementById('player2NameInput');
+        
+        if (player1NameInput) {
+            player1NameInput.value = this.player1Name;
+            player1NameInput.addEventListener('input', (e) => {
+                this.player1Name = e.target.value;
+                this.updateDisplay();
+            });
+        }
+        
+        if (player2NameInput) {
+            player2NameInput.value = this.player2Name;
+            player2NameInput.addEventListener('input', (e) => {
+                this.player2Name = e.target.value;
+                this.updateDisplay();
+            });
+        }
+        
+        // Score inputs
+        const player1ScoreInput = document.getElementById('player1ScoreInput');
+        const player2ScoreInput = document.getElementById('player2ScoreInput');
+        
+        if (player1ScoreInput) {
+            player1ScoreInput.value = this.player1Score;
+            player1ScoreInput.addEventListener('input', (e) => {
+                this.player1Score = parseInt(e.target.value) || 0;
+                this.updateDisplay();
+            });
+        }
+        
+        if (player2ScoreInput) {
+            player2ScoreInput.value = this.player2Score;
+            player2ScoreInput.addEventListener('input', (e) => {
+                this.player2Score = parseInt(e.target.value) || 0;
+                this.updateDisplay();
+            });
+        }
+        
+        // Round and match text inputs
+        const roundTextInput = document.getElementById('roundTextInput');
+        const matchTextInput = document.getElementById('matchTextInput');
+        
+        if (roundTextInput) {
+            roundTextInput.value = this.roundText;
+            roundTextInput.addEventListener('change', (e) => {
+                this.roundText = e.target.value;
+                this.updateDisplay();
+            });
+        }
+        
+        if (matchTextInput) {
+            matchTextInput.value = this.matchText;
+            matchTextInput.addEventListener('change', (e) => {
+                this.matchText = e.target.value;
+                this.currentGame = parseInt(e.target.value.match(/\d+/)[0]) || 1;
+                this.updateDisplay();
+            });
+        }
+    }
+    
+    setupScoreControls() {
+        // Player 1 score controls
+        const player1ScoreMinus = document.getElementById('player1ScoreMinus');
+        const player1ScorePlus = document.getElementById('player1ScorePlus');
+        
+        if (player1ScoreMinus) {
+            player1ScoreMinus.addEventListener('click', () => {
+                this.player1Score = Math.max(0, this.player1Score - 1);
+                this.updateDisplay();
+                this.updateScoreInput('player1ScoreInput', this.player1Score);
+            });
+        }
+        
+        if (player1ScorePlus) {
+            player1ScorePlus.addEventListener('click', () => {
+                this.player1Score = Math.min(99, this.player1Score + 1);
+                this.updateDisplay();
+                this.updateScoreInput('player1ScoreInput', this.player1Score);
+            });
+        }
+        
+        // Player 2 score controls
+        const player2ScoreMinus = document.getElementById('player2ScoreMinus');
+        const player2ScorePlus = document.getElementById('player2ScorePlus');
+        
+        if (player2ScoreMinus) {
+            player2ScoreMinus.addEventListener('click', () => {
+                this.player2Score = Math.max(0, this.player2Score - 1);
+                this.updateDisplay();
+                this.updateScoreInput('player2ScoreInput', this.player2Score);
+            });
+        }
+        
+        if (player2ScorePlus) {
+            player2ScorePlus.addEventListener('click', () => {
+                this.player2Score = Math.min(99, this.player2Score + 1);
+                this.updateDisplay();
+                this.updateScoreInput('player2ScoreInput', this.player2Score);
+            });
+        }
+    }
+    
+    setupActionButtons() {
+        // Reset scores button
+        const resetScoresBtn = document.getElementById('resetScores');
+        if (resetScoresBtn) {
+            resetScoresBtn.addEventListener('click', () => {
+                this.resetScores();
+            });
+        }
+        
+        // Next game button
+        const nextGameBtn = document.getElementById('nextGame');
+        if (nextGameBtn) {
+            nextGameBtn.addEventListener('click', () => {
+                this.nextGame();
+            });
+        }
+        
+        // Swap players button
+        const swapPlayersBtn = document.getElementById('swapPlayers');
+        if (swapPlayersBtn) {
+            swapPlayersBtn.addEventListener('click', () => {
+                this.swapPlayers();
+            });
+        }
+        
+        // Reset match button
+        const resetMatchBtn = document.getElementById('resetMatch');
+        if (resetMatchBtn) {
+            resetMatchBtn.addEventListener('click', () => {
+                this.resetMatch();
+            });
+        }
+    }
+    
+    updateDisplay() {
+        // Update player names
+        const player1NameDisplay = document.getElementById('player1NameDisplay');
+        const player2NameDisplay = document.getElementById('player2NameDisplay');
+        
+        if (player1NameDisplay) {
+            player1NameDisplay.textContent = this.player1Name;
+        }
+        if (player2NameDisplay) {
+            player2NameDisplay.textContent = this.player2Name;
+        }
+        
+        // Update scores
+        const player1ScoreDisplay = document.getElementById('player1ScoreDisplay');
+        const player2ScoreDisplay = document.getElementById('player2ScoreDisplay');
+        
+        if (player1ScoreDisplay) {
+            player1ScoreDisplay.textContent = this.player1Score;
+        }
+        if (player2ScoreDisplay) {
+            player2ScoreDisplay.textContent = this.player2Score;
+        }
+        
+        // Update round and match text
+        const roundTextDisplay = document.getElementById('roundTextDisplay');
+        const matchTextDisplay = document.getElementById('matchTextDisplay');
+        
+        if (roundTextDisplay) {
+            roundTextDisplay.textContent = this.roundText;
+        }
+        if (matchTextDisplay) {
+            matchTextDisplay.textContent = this.matchText;
+        }
+    }
+    
+    updateScoreInput(inputId, value) {
+        const input = document.getElementById(inputId);
+        if (input) {
+            input.value = value;
+        }
+    }
+    
+    resetScores() {
+        this.player1Score = 0;
+        this.player2Score = 0;
+        this.updateDisplay();
+        this.updateScoreInput('player1ScoreInput', 0);
+        this.updateScoreInput('player2ScoreInput', 0);
+        console.log('Scores reset');
+    }
+    
+    nextGame() {
+        this.currentGame++;
+        this.matchText = `Game ${this.currentGame}`;
+        this.updateDisplay();
+        
+        const matchTextInput = document.getElementById('matchTextInput');
+        if (matchTextInput) {
+            matchTextInput.value = this.matchText;
+        }
+        
+        console.log(`Advanced to ${this.matchText}`);
+    }
+    
+    swapPlayers() {
+        // Swap names
+        [this.player1Name, this.player2Name] = [this.player2Name, this.player1Name];
+        
+        // Swap scores
+        [this.player1Score, this.player2Score] = [this.player2Score, this.player1Score];
+        
+        // Update inputs
+        const player1NameInput = document.getElementById('player1NameInput');
+        const player2NameInput = document.getElementById('player2NameInput');
+        
+        if (player1NameInput) player1NameInput.value = this.player1Name;
+        if (player2NameInput) player2NameInput.value = this.player2Name;
+        
+        this.updateDisplay();
+        this.updateScoreInput('player1ScoreInput', this.player1Score);
+        this.updateScoreInput('player2ScoreInput', this.player2Score);
+        
+        console.log('Players swapped');
+    }
+    
+    resetMatch() {
+        this.player1Name = 'Player 1';
+        this.player2Name = 'Player 2';
+        this.player1Score = 0;
+        this.player2Score = 0;
+        this.roundText = 'Winners Finals';
+        this.matchText = 'Game 1';
+        this.currentGame = 1;
+        
+        // Update inputs
+        const player1NameInput = document.getElementById('player1NameInput');
+        const player2NameInput = document.getElementById('player2NameInput');
+        const roundTextInput = document.getElementById('roundTextInput');
+        const matchTextInput = document.getElementById('matchTextInput');
+        
+        if (player1NameInput) player1NameInput.value = this.player1Name;
+        if (player2NameInput) player2NameInput.value = this.player2Name;
+        if (roundTextInput) roundTextInput.value = this.roundText;
+        if (matchTextInput) matchTextInput.value = this.matchText;
+        
+        this.updateDisplay();
+        this.updateScoreInput('player1ScoreInput', 0);
+        this.updateScoreInput('player2ScoreInput', 0);
+        
+        console.log('Match reset');
+    }
+    
+    // Public methods for external access
+    setPlayer1Name(name) {
+        this.player1Name = name;
+        this.updateDisplay();
+        const input = document.getElementById('player1NameInput');
+        if (input) input.value = name;
+    }
+    
+    setPlayer2Name(name) {
+        this.player2Name = name;
+        this.updateDisplay();
+        const input = document.getElementById('player2NameInput');
+        if (input) input.value = name;
+    }
+    
+    setPlayer1Score(score) {
+        this.player1Score = Math.max(0, Math.min(99, score));
+        this.updateDisplay();
+        this.updateScoreInput('player1ScoreInput', this.player1Score);
+    }
+    
+    setPlayer2Score(score) {
+        this.player2Score = Math.max(0, Math.min(99, score));
+        this.updateDisplay();
+        this.updateScoreInput('player2ScoreInput', this.player2Score);
+    }
+    
+    setRoundText(text) {
+        this.roundText = text;
+        this.updateDisplay();
+        const input = document.getElementById('roundTextInput');
+        if (input) input.value = text;
+    }
+    
+    setMatchText(text) {
+        this.matchText = text;
+        this.updateDisplay();
+        const input = document.getElementById('matchTextInput');
+        if (input) input.value = text;
+    }
+}
 
 /**
  * Alignment Manager for SF6 Overlay
@@ -1487,4 +1893,88 @@ class ConfigurationManager {
 
 
 }
+
+// Initialize all functionality when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    // Initialize all managers
+    window.dragManager = new DragManager();
+    window.resizeManager = new ResizeManager();
+    window.controlPanel = new ControlPanel();
+    window.alignmentManager = new AlignmentManager();
+    window.configManager = new ConfigurationManager();
+    window.modeManager = new ModeManager();
+    window.matchManager = new MatchManager();
+    
+    // Add keyboard shortcuts with browser conflict guards
+    document.addEventListener('keydown', (e) => {
+        // Check if we're in OBS, headless browser, or dev mode
+        const isOBS = /OBS|Headless/.test(navigator.userAgent);
+        const isDev = window.__DEV__ || window.location.search.includes('dev=1');
+        const allowShortcuts = isOBS || isDev;
+        
+        if ((e.ctrlKey || e.metaKey) && e.key === 'r') {
+            if (allowShortcuts) {
+                e.preventDefault();
+                window.dragManager.resetPositions();
+                window.resizeManager.resetSizes();
+                console.log('Reset all element positions and sizes');
+            }
+        }
+        
+        if ((e.ctrlKey || e.metaKey) && e.key === 'd') {
+            if (allowShortcuts) {
+                e.preventDefault();
+                window.controlPanel.resetToDefaults();
+                console.log('Reset all styling to defaults');
+            }
+        }
+        
+        if (e.key === 'g' || e.key === 'G') {
+            // Single key shortcuts are generally safe
+            e.preventDefault();
+            window.dragManager.snapEnabled = !window.dragManager.snapEnabled;
+            const snapCheckbox = document.getElementById('snapToGrid');
+            if (snapCheckbox) {
+                snapCheckbox.checked = window.dragManager.snapEnabled;
+            }
+            console.log('Snap to grid:', window.dragManager.snapEnabled ? 'enabled' : 'disabled');
+        }
+        
+        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+            if (allowShortcuts) {
+                e.preventDefault();
+                window.configManager.saveConfiguration();
+                console.log('Configuration saved');
+            }
+        }
+        
+        if ((e.ctrlKey || e.metaKey) && e.key === 'l') {
+            if (allowShortcuts) {
+                e.preventDefault();
+                window.configManager.loadConfiguration();
+                console.log('Configuration loaded');
+            }
+        }
+        
+        // Mode switching shortcut
+        if (e.key === 'm' || e.key === 'M') {
+            e.preventDefault();
+            if (window.modeManager) {
+                window.modeManager.toggleMode();
+            }
+        }
+    });
+    
+    console.log('SF6 Overlay interactive controls initialized');
+    console.log('Controls:');
+    console.log('- Drag elements to move them');
+    console.log('- Hover over elements to see resize handles');
+    console.log('- Use control panel (top-right) for live customization');
+    console.log('- Ctrl+R (or Cmd+R) to reset positions and sizes');
+    console.log('- Ctrl+D (or Cmd+D) to reset styling to defaults');
+    console.log('- G to toggle snap-to-grid');
+    console.log('- Ctrl+S (or Cmd+S) to save configuration');
+    console.log('- Ctrl+L (or Cmd+L) to load configuration');
+    console.log('- M to toggle between Design and Match modes');
+});
 

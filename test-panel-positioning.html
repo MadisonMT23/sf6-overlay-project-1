@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Positioning Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #1a1a1a;
+            color: white;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #333;
+            border-radius: 8px;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .status.success { background: #4CAF50; }
+        .status.error { background: #f44336; }
+        .status.info { background: #2196F3; }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover { background: #0056b3; }
+        .panel-info {
+            background: #333;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        iframe {
+            width: 100%;
+            height: 600px;
+            border: 2px solid #333;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Panel Positioning Test</h1>
+    
+    <div class="test-section">
+        <h2>Test Instructions</h2>
+        <p>Use the iframe below to test that both panels occupy the same position:</p>
+        <ol>
+            <li>Open the application in the iframe below</li>
+            <li>Note the position of the "Design Controls" panel in Design Mode</li>
+            <li>Click the mode toggle button to switch to Match Mode</li>
+            <li>Verify that the "Match Controls" panel appears in exactly the same position</li>
+            <li>Switch back to Design Mode and confirm the panel returns to the same spot</li>
+        </ol>
+    </div>
+
+    <div class="test-section">
+        <h2>Expected Behavior</h2>
+        <div class="status info">
+            <strong>Both Panels:</strong> Should occupy the exact same position (top-right corner)<br>
+            <strong>No Movement:</strong> Panels should not jump or shift when switching modes<br>
+            <strong>Smooth Transition:</strong> One panel should fade out and the other fade in at the same location
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Application Test</h2>
+        <iframe src="http://localhost:3000" title="SF6 Overlay Application"></iframe>
+    </div>
+
+    <div class="test-section">
+        <h2>Test Results</h2>
+        <button onclick="document.getElementById('result1').style.display='block'">✅ Panels in Same Position</button>
+        <button onclick="document.getElementById('result2').style.display='block'">✅ No Jumping Movement</button>
+        <button onclick="document.getElementById('result3').style.display='block'">❌ Issues Found</button>
+        
+        <div id="result1" class="status success" style="display:none;">
+            Both panels occupy the same position ✓
+        </div>
+        <div id="result2" class="status success" style="display:none;">
+            No jumping or shifting when switching modes ✓
+        </div>
+        <div id="result3" class="status error" style="display:none;">
+            <strong>Issues Found:</strong><br>
+            <textarea rows="4" cols="50" placeholder="Describe the positioning issues you found..."></textarea>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Changes Made</h2>
+        <div class="panel-info">
+            <strong>CSS Fix:</strong> Updated match panel positioning to match control panel<br>
+            <strong>Control Panel:</strong> position: fixed; top: 20px; right: 20px;<br>
+            <strong>Match Panel:</strong> position: fixed; top: 20px; right: 20px; (same as control panel)<br>
+            <strong>Responsive:</strong> Both panels use right: 10px on smaller screens<br>
+            <strong>Result:</strong> Both panels now occupy the exact same position
+        </div>
+    </div>
+</body>
+</html>

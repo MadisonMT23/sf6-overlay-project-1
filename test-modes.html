@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mode Switching Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f0f0f0;
+        }
+        .test-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .test-button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .test-button:hover {
+            background: #1d4ed8;
+        }
+        .status {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #10b981;
+        }
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #ef4444;
+        }
+        .info {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #3b82f6;
+        }
+    </style>
+</head>
+<body>
+    <h1>Mode Switching Test</h1>
+    
+    <div class="test-container">
+        <h2>Test Instructions</h2>
+        <ol>
+            <li>Open the main overlay page in another tab: <a href="http://localhost:3000" target="_blank">http://localhost:3000</a></li>
+            <li>Click the mode toggle button (top-left) to switch between Design and Match modes</li>
+            <li>In Design Mode: Test dragging and resizing elements</li>
+            <li>In Match Mode: Test editing player names, scores, and round information</li>
+            <li>Use the 'M' key to quickly toggle between modes</li>
+        </ol>
+    </div>
+    
+    <div class="test-container">
+        <h2>Test Results</h2>
+        <div id="testResults"></div>
+    </div>
+    
+    <div class="test-container">
+        <h2>Manual Tests</h2>
+        <button class="test-button" onclick="testModeToggle()">Test Mode Toggle</button>
+        <button class="test-button" onclick="testMatchFunctionality()">Test Match Functionality</button>
+        <button class="test-button" onclick="testKeyboardShortcuts()">Test Keyboard Shortcuts</button>
+    </div>
+
+    <script>
+        function addStatus(message, type = 'info') {
+            const results = document.getElementById('testResults');
+            const status = document.createElement('div');
+            status.className = `status ${type}`;
+            status.textContent = `${new Date().toLocaleTimeString()}: ${message}`;
+            results.appendChild(status);
+        }
+
+        function testModeToggle() {
+            addStatus('Testing mode toggle functionality...', 'info');
+            addStatus('Please manually test the mode toggle button in the main overlay', 'info');
+        }
+
+        function testMatchFunctionality() {
+            addStatus('Testing match functionality...', 'info');
+            addStatus('Please test player name editing, score controls, and quick actions in Match Mode', 'info');
+        }
+
+        function testKeyboardShortcuts() {
+            addStatus('Testing keyboard shortcuts...', 'info');
+            addStatus('Press "M" to toggle modes, "G" for grid, Ctrl+R for reset, etc.', 'info');
+        }
+
+        // Initial status
+        addStatus('Test page loaded. Ready to test mode switching functionality.', 'info');
+    </script>
+</body>
+</html>

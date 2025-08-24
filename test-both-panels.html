@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Both Panels</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: #1a1a1a;
+            color: white;
+            min-height: 100vh;
+        }
+        
+        .test-controls {
+            margin-bottom: 20px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            background: #333;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        button:hover {
+            background: #555;
+        }
+        
+        .control-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 300px;
+            background: rgba(31, 41, 55, 0.95);
+            border: 2px solid #fbbf24;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+            z-index: 2000;
+            font-family: Arial, sans-serif;
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            transform: translateX(0);
+        }
+        
+        .match-panel {
+            position: fixed;
+            top: 20px;
+            right: 340px;
+            width: 300px;
+            background: rgba(0, 0, 0, 0.9);
+            border-radius: 12px;
+            color: white;
+            z-index: 9999;
+            transform: translateX(0);
+            transition: transform 0.3s ease;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: block;
+        }
+        
+        .control-panel-header,
+        .match-panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px 12px 0 0;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        .control-panel-content,
+        .match-panel-content {
+            padding: 20px;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        
+        .status {
+            background: #333;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-controls">
+        <button onclick="checkPanels()">Check Panel Status</button>
+        <button onclick="toggleControlPanel()">Toggle Control Panel</button>
+        <button onclick="toggleMatchPanel()">Toggle Match Panel</button>
+    </div>
+    
+    <div class="control-panel" id="controlPanel">
+        <div class="control-panel-header">
+            <span>Design Controls</span>
+            <button onclick="toggleControlPanel()">⚙️</button>
+        </div>
+        <div class="control-panel-content">
+            <p>This is the design control panel.</p>
+            <p>It should be visible by default.</p>
+        </div>
+    </div>
+    
+    <div class="match-panel" id="matchPanel">
+        <div class="match-panel-header">
+            <span>Match Controls</span>
+            <button onclick="toggleMatchPanel()">📊</button>
+        </div>
+        <div class="match-panel-content">
+            <p>This is the match panel.</p>
+            <p>It should be visible by default.</p>
+        </div>
+    </div>
+    
+    <div class="status">
+        <h3>Panel Status</h3>
+        <div id="statusOutput">Click "Check Panel Status" to see current state</div>
+    </div>
+    
+    <script>
+        function checkPanels() {
+            const controlPanel = document.getElementById('controlPanel');
+            const matchPanel = document.getElementById('matchPanel');
+            
+            const controlStyle = window.getComputedStyle(controlPanel);
+            const matchStyle = window.getComputedStyle(matchPanel);
+            
+            const status = {
+                controlPanel: {
+                    display: controlStyle.display,
+                    transform: controlStyle.transform,
+                    isVisible: controlStyle.display !== 'none' && controlStyle.visibility !== 'hidden'
+                },
+                matchPanel: {
+                    display: matchStyle.display,
+                    transform: matchStyle.transform,
+                    isVisible: matchStyle.display !== 'none' && matchStyle.visibility !== 'hidden'
+                }
+            };
+            
+            const statusOutput = document.getElementById('statusOutput');
+            statusOutput.innerHTML = `
+                <strong>Control Panel:</strong><br>
+                - Display: ${status.controlPanel.display}<br>
+                - Transform: ${status.controlPanel.transform}<br>
+                - Is Visible: ${status.controlPanel.isVisible}<br><br>
+                <strong>Match Panel:</strong><br>
+                - Display: ${status.matchPanel.display}<br>
+                - Transform: ${status.matchPanel.transform}<br>
+                - Is Visible: ${status.matchPanel.isVisible}<br>
+            `;
+            
+            console.log('Panel Status:', status);
+        }
+        
+        function toggleControlPanel() {
+            const controlPanel = document.getElementById('controlPanel');
+            controlPanel.classList.toggle('collapsed');
+            checkPanels();
+        }
+        
+        function toggleMatchPanel() {
+            const matchPanel = document.getElementById('matchPanel');
+            matchPanel.classList.toggle('expanded');
+            checkPanels();
+        }
+        
+        // Initial check
+        checkPanels();
+    </script>
+</body>
+</html>

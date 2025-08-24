@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Match Panel</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: #1a1a1a;
+            color: white;
+            min-height: 100vh;
+        }
+        
+        .test-controls {
+            margin-bottom: 20px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            background: #333;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        button:hover {
+            background: #555;
+        }
+        
+        .match-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 300px;
+            background: rgba(0, 0, 0, 0.9);
+            border-radius: 12px;
+            color: white;
+            z-index: 9999;
+            transform: translateX(calc(100% - 60px)); /* Show just the header when collapsed */
+            transition: transform 0.3s ease;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: none;
+        }
+        
+        .match-panel.expanded {
+            transform: translateX(0);
+        }
+        
+        body.match-mode .match-panel {
+            display: block !important;
+            transform: translateX(calc(100% - 60px)) !important; /* Show just the header */
+        }
+        
+        body.match-mode .match-panel.expanded {
+            transform: translateX(0) !important;
+        }
+        
+        body.design-mode .match-panel {
+            display: none !important;
+        }
+        
+        .match-panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px 12px 0 0;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        .match-panel-content {
+            padding: 20px;
+        }
+        
+        .status {
+            background: #333;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body class="design-mode">
+    <div class="test-controls">
+        <button onclick="switchMode('design')">Design Mode</button>
+        <button onclick="switchMode('match')">Match Mode</button>
+        <button onclick="toggleMatchPanel()">Toggle Match Panel</button>
+    </div>
+    
+    <div class="match-panel" id="matchPanel">
+        <div class="match-panel-header">
+            <span>Match Controls</span>
+            <button onclick="toggleMatchPanel()">📊</button>
+        </div>
+        <div class="match-panel-content">
+            <p>This is the match panel content.</p>
+            <p>It should be visible when in match mode.</p>
+            <p>Click the 📊 button to expand/collapse.</p>
+        </div>
+    </div>
+    
+    <div class="status">
+        <h3>Current Status</h3>
+        <div id="statusOutput">Click buttons to test</div>
+    </div>
+    
+    <script>
+        function switchMode(mode) {
+            document.body.className = mode + '-mode';
+            const matchPanel = document.getElementById('matchPanel');
+            
+            if (mode === 'match') {
+                matchPanel.style.display = 'block';
+                matchPanel.style.visibility = 'visible';
+                matchPanel.style.opacity = '1';
+                matchPanel.classList.remove('expanded');
+                console.log('Switched to match mode');
+            } else {
+                matchPanel.style.display = 'none';
+                matchPanel.style.visibility = 'hidden';
+                matchPanel.classList.remove('expanded');
+                console.log('Switched to design mode');
+            }
+            
+            updateStatus();
+        }
+        
+        function toggleMatchPanel() {
+            const matchPanel = document.getElementById('matchPanel');
+            matchPanel.classList.toggle('expanded');
+            updateStatus();
+        }
+        
+        function updateStatus() {
+            const matchPanel = document.getElementById('matchPanel');
+            const computedStyle = window.getComputedStyle(matchPanel);
+            const bodyClass = document.body.className;
+            
+            const status = {
+                bodyClass: bodyClass,
+                display: computedStyle.display,
+                transform: computedStyle.transform,
+                hasExpandedClass: matchPanel.classList.contains('expanded'),
+                isVisible: computedStyle.display !== 'none' && computedStyle.visibility !== 'hidden'
+            };
+            
+            const statusOutput = document.getElementById('statusOutput');
+            statusOutput.innerHTML = `
+                <strong>Body Class:</strong> ${status.bodyClass}<br>
+                <strong>Display:</strong> ${status.display}<br>
+                <strong>Transform:</strong> ${status.transform}<br>
+                <strong>Has Expanded Class:</strong> ${status.hasExpandedClass}<br>
+                <strong>Is Visible:</strong> ${status.isVisible}<br>
+            `;
+            
+            console.log('Status:', status);
+        }
+        
+        // Initial status
+        updateStatus();
+    </script>
+</body>
+</html>
