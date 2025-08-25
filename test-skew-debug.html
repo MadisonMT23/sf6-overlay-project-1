@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skew Debug Test</title>
+    <style>
+        :root {
+            --nameplate-skew-angle: -15deg;
+            --scoreplate-skew-angle: -15deg;
+        }
+        
+        .test-element {
+            width: 200px;
+            height: 100px;
+            background: linear-gradient(135deg, #1e3a8a, #2563eb);
+            --extra-transform: skew(var(--nameplate-skew-angle));
+            transform: var(--extra-transform, none);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            margin: 20px;
+            border: 2px solid #fbbf24;
+        }
+        
+        .score-element {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, #2a2a2a, #000000);
+            --extra-transform: skew(var(--scoreplate-skew-angle));
+            transform: var(--extra-transform, none);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            margin: 20px;
+            border: 2px solid #fbbf24;
+        }
+        
+        .controls {
+            margin: 20px;
+            padding: 20px;
+            background: #f0f0f0;
+            border-radius: 8px;
+        }
+        
+        .control-group {
+            margin: 10px 0;
+        }
+        
+        label {
+            display: inline-block;
+            width: 150px;
+            font-weight: bold;
+        }
+        
+        input[type="range"] {
+            width: 200px;
+        }
+        
+        .value-display {
+            display: inline-block;
+            width: 60px;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="controls">
+        <div class="control-group">
+            <label for="nameplateSkew">Nameplate Skew:</label>
+            <input type="range" id="nameplateSkew" min="-30" max="30" value="-15" step="1">
+            <span class="value-display" id="nameplateValue">-15deg</span>
+        </div>
+        
+        <div class="control-group">
+            <label for="scoreplateSkew">Scoreplate Skew:</label>
+            <input type="range" id="scoreplateSkew" min="-30" max="30" value="-15" step="1">
+            <span class="value-display" id="scoreplateValue">-15deg</span>
+        </div>
+        
+        <button onclick="resetToZero()">Reset to 0</button>
+        <button onclick="setToExtreme()">Set to Extreme</button>
+    </div>
+    
+    <div class="test-element">Nameplate Test</div>
+    <div class="score-element">Score Test</div>
+    
+    <div id="debug-info" style="margin: 20px; padding: 10px; background: #e0e0e0; font-family: monospace;"></div>
+    
+    <script>
+        function updateSkew(inputId, cssProperty, displayId) {
+            const input = document.getElementById(inputId);
+            const display = document.getElementById(displayId);
+            const value = input.value;
+            const finalValue = value + 'deg';
+            
+            // Update CSS custom property
+            document.documentElement.style.setProperty(cssProperty, finalValue);
+            
+            // Update display
+            display.textContent = finalValue;
+            
+            // Update debug info
+            updateDebugInfo();
+        }
+        
+        function updateDebugInfo() {
+            const debugDiv = document.getElementById('debug-info');
+            const nameplateSkew = getComputedStyle(document.documentElement).getPropertyValue('--nameplate-skew-angle');
+            const scoreplateSkew = getComputedStyle(document.documentElement).getPropertyValue('--scoreplate-skew-angle');
+            
+            const nameplateElement = document.querySelector('.test-element');
+            const scoreElement = document.querySelector('.score-element');
+            
+            const nameplateTransform = getComputedStyle(nameplateElement).transform;
+            const scoreTransform = getComputedStyle(scoreElement).transform;
+            
+            debugDiv.innerHTML = `
+                <strong>Debug Information:</strong><br>
+                --nameplate-skew-angle: ${nameplateSkew}<br>
+                --scoreplate-skew-angle: ${scoreplateSkew}<br>
+                Nameplate transform: ${nameplateTransform}<br>
+                Score transform: ${scoreTransform}<br>
+                Nameplate extra-transform: ${getComputedStyle(nameplateElement).getPropertyValue('--extra-transform')}<br>
+                Score extra-transform: ${getComputedStyle(scoreElement).getPropertyValue('--extra-transform')}
+            `;
+        }
+        
+        function resetToZero() {
+            document.getElementById('nameplateSkew').value = 0;
+            document.getElementById('scoreplateSkew').value = 0;
+            updateSkew('nameplateSkew', '--nameplate-skew-angle', 'nameplateValue');
+            updateSkew('scoreplateSkew', '--scoreplate-skew-angle', 'scoreplateValue');
+        }
+        
+        function setToExtreme() {
+            document.getElementById('nameplateSkew').value = 30;
+            document.getElementById('scoreplateSkew').value = -30;
+            updateSkew('nameplateSkew', '--nameplate-skew-angle', 'nameplateValue');
+            updateSkew('scoreplateSkew', '--scoreplate-skew-angle', 'scoreplateValue');
+        }
+        
+        // Set up event listeners
+        document.getElementById('nameplateSkew').addEventListener('input', (e) => {
+            updateSkew('nameplateSkew', '--nameplate-skew-angle', 'nameplateValue');
+        });
+        
+        document.getElementById('scoreplateSkew').addEventListener('input', (e) => {
+            updateSkew('scoreplateSkew', '--scoreplate-skew-angle', 'scoreplateValue');
+        });
+        
+        // Initialize debug info
+        updateDebugInfo();
+    </script>
+</body>
+</html>

@@ -1,0 +1,760 @@
+/* ================================
+   DRAG TEST FRAMEWORK STYLES
+   ================================ */
+
+/* Test Framework Variables */
+:root {
+    /* Test Framework Colors */
+    --test-bg-dark: #1a202c;
+    --test-bg-darker: #2d3748;
+    --test-border: #4a5568;
+    --test-text: #e2e8f0;
+    --test-text-muted: #a0aec0;
+    --test-success: #48bb78;
+    --test-warning: #ed8936;
+    --test-error: #f56565;
+    --test-accent: #4299e1;
+    
+    /* Test Framework Z-index */
+    --z-test-panel: 3000;
+    --z-test-trigger: 2900;
+    --z-test-highlight: 1200;
+}
+
+/* Test Panel Styling */
+.test-panel {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    width: 450px;
+    max-height: calc(100vh - 40px);
+    background: var(--test-bg-dark);
+    border: 2px solid var(--test-border);
+    border-radius: 8px;
+    z-index: var(--z-test-panel);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 13px;
+    color: var(--test-text);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    transition: all 0.3s ease;
+    overflow: hidden;
+    display: none; /* Hidden by default */
+}
+
+.test-panel.collapsed {
+    height: auto;
+    max-height: 60px;
+}
+
+.test-panel.collapsed .test-panel-content {
+    display: none;
+}
+
+/* Test Panel Header */
+.test-panel-header {
+    padding: 12px 16px;
+    background: var(--test-bg-darker);
+    border-bottom: 1px solid var(--test-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+}
+
+.test-panel-header:hover {
+    background: #374151;
+}
+
+.test-panel-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--test-text);
+}
+
+.test-panel-toggle {
+    background: none;
+    border: none;
+    color: var(--test-accent);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    transition: background-color 0.2s ease;
+}
+
+.test-panel-toggle:hover {
+    background: rgba(66, 153, 225, 0.1);
+}
+
+/* Test Panel Content */
+.test-panel-content {
+    padding: 16px;
+    max-height: calc(100vh - 120px);
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.test-panel-content::-webkit-scrollbar {
+    width: 8px;
+}
+
+.test-panel-content::-webkit-scrollbar-track {
+    background: var(--test-bg-darker);
+}
+
+.test-panel-content::-webkit-scrollbar-thumb {
+    background: var(--test-border);
+    border-radius: 4px;
+}
+
+.test-panel-content::-webkit-scrollbar-thumb:hover {
+    background: #718096;
+}
+
+/* Test Controls Styling */
+.test-controls {
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--test-border);
+}
+
+.test-button {
+    background: var(--test-accent);
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    margin-right: 8px;
+    margin-bottom: 8px;
+    transition: all 0.2s ease;
+    min-width: 80px;
+}
+
+.test-button:hover {
+    background: #3182ce;
+    transform: translateY(-1px);
+}
+
+.test-button:active {
+    transform: translateY(0);
+}
+
+.test-button.quick-test {
+    background: var(--test-warning);
+}
+
+.test-button.quick-test:hover {
+    background: #dd6b20;
+}
+
+.test-button.export-btn {
+    background: #805ad5;
+}
+
+.test-button.export-btn:hover {
+    background: #6b46c1;
+}
+
+.test-button.baseline-btn {
+    background: var(--test-success);
+}
+
+.test-button.baseline-btn:hover {
+    background: #38a169;
+}
+
+/* Test Status */
+.test-status {
+    font-size: 12px;
+    color: var(--test-text-muted);
+    margin: 8px 0;
+    font-style: italic;
+}
+
+/* Test Progress Bar */
+.test-progress {
+    width: 100%;
+    height: 4px;
+    background: var(--test-bg-darker);
+    border-radius: 2px;
+    margin: 8px 0;
+    overflow: hidden;
+}
+
+.test-progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--test-accent), var(--test-success));
+    width: 0%;
+    transition: width 0.3s ease;
+    border-radius: 2px;
+}
+
+/* Test Summary Styling */
+.test-summary {
+    margin-bottom: 16px;
+    padding: 12px;
+    background: var(--test-bg-darker);
+    border-radius: 6px;
+    border-left: 4px solid var(--test-accent);
+}
+
+.test-summary-stats {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.test-summary-stats .passed {
+    color: var(--test-success);
+    font-weight: 600;
+}
+
+.test-summary-stats .failed {
+    color: var(--test-error);
+    font-weight: 600;
+}
+
+.test-summary-stats .duration {
+    color: var(--test-text-muted);
+    font-size: 11px;
+}
+
+.test-summary-stats .success-rate {
+    color: var(--test-accent);
+    font-weight: 600;
+}
+
+/* Test Categories Styling */
+.test-categories {
+    margin-bottom: 16px;
+}
+
+.test-category {
+    margin-bottom: 12px;
+    border: 1px solid var(--test-border);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.test-category-header {
+    padding: 10px 12px;
+    background: var(--test-bg-darker);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    user-select: none;
+}
+
+.test-category-header:hover {
+    background: #374151;
+}
+
+.test-category-header h4 {
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0;
+    color: var(--test-text);
+}
+
+.test-category-toggle {
+    color: var(--test-text-muted);
+    font-size: 12px;
+    transition: transform 0.2s ease;
+}
+
+.test-category.collapsed .test-category-toggle {
+    transform: rotate(-90deg);
+}
+
+.test-category.collapsed .test-category-content {
+    display: none;
+}
+
+.test-category-content {
+    padding: 12px;
+    background: var(--test-bg-dark);
+}
+
+.test-category-description {
+    font-size: 11px;
+    color: var(--test-text-muted);
+    margin-bottom: 8px;
+    line-height: 1.4;
+}
+
+/* Test Results Styling */
+.test-results-container,
+.test-results {
+    margin-top: 8px;
+}
+
+.test-result {
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    border-radius: 4px;
+    border-left: 4px solid transparent;
+    background: var(--test-bg-darker);
+    transition: all 0.2s ease;
+}
+
+.test-result:hover {
+    background: #374151;
+}
+
+.test-result.passed {
+    border-left-color: var(--test-success);
+    background: rgba(72, 187, 120, 0.1);
+}
+
+.test-result.failed {
+    border-left-color: var(--test-error);
+    background: rgba(245, 101, 101, 0.1);
+}
+
+.test-result.warning {
+    border-left-color: var(--test-warning);
+    background: rgba(237, 137, 54, 0.1);
+}
+
+.test-result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.test-name {
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--test-text);
+}
+
+.test-result.passed .test-status {
+    color: var(--test-success);
+}
+
+.test-result.failed .test-status {
+    color: var(--test-error);
+}
+
+.test-duration {
+    font-size: 10px;
+    color: var(--test-text-muted);
+}
+
+/* Test Error Styling */
+.test-error {
+    margin-top: 8px;
+    padding: 8px;
+    background: rgba(245, 101, 101, 0.15);
+    border-radius: 4px;
+    border-left: 3px solid var(--test-error);
+}
+
+.test-error-message {
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    color: #fc8181;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* Test Details */
+.test-details {
+    margin-top: 8px;
+    padding: 8px;
+    background: var(--test-bg-darker);
+    border-radius: 4px;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.test-details.collapsed {
+    display: none;
+}
+
+/* Test Diagnostics */
+.test-diagnostics {
+    margin-bottom: 16px;
+    border: 1px solid var(--test-border);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.test-diagnostics-header {
+    padding: 10px 12px;
+    background: var(--test-bg-darker);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    user-select: none;
+}
+
+.test-diagnostics-header:hover {
+    background: #374151;
+}
+
+.test-diagnostics-header h4 {
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0;
+    color: var(--test-text);
+}
+
+.diagnostics-toggle {
+    color: var(--test-text-muted);
+    font-size: 12px;
+    transition: transform 0.2s ease;
+}
+
+.test-diagnostics-content.collapsed {
+    display: none;
+}
+
+.test-diagnostics-content.collapsed ~ .test-diagnostics-header .diagnostics-toggle {
+    transform: rotate(180deg);
+}
+
+.test-diagnostics-content {
+    padding: 12px;
+    background: var(--test-bg-dark);
+}
+
+.test-timing-metrics,
+.test-error-logs,
+.test-configuration {
+    margin-bottom: 12px;
+}
+
+.test-timing-metrics h5,
+.test-error-logs h5,
+.test-configuration h5 {
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--test-accent);
+}
+
+.metrics-display,
+.logs-display,
+.config-display {
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    background: var(--test-bg-darker);
+    padding: 8px;
+    border-radius: 4px;
+    color: var(--test-text-muted);
+    max-height: 120px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+}
+
+/* Test History */
+.test-history {
+    margin-bottom: 16px;
+    border: 1px solid var(--test-border);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.test-history-header {
+    padding: 10px 12px;
+    background: var(--test-bg-darker);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.test-history-header h4 {
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0;
+    color: var(--test-text);
+}
+
+.clear-history-btn {
+    background: var(--test-error);
+    color: white;
+    border: none;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 10px;
+    transition: background-color 0.2s ease;
+}
+
+.clear-history-btn:hover {
+    background: #e53e3e;
+}
+
+.test-history-content {
+    padding: 12px;
+    background: var(--test-bg-dark);
+    max-height: 150px;
+    overflow-y: auto;
+}
+
+.history-list {
+    font-size: 11px;
+    color: var(--test-text-muted);
+}
+
+.history-entry {
+    padding: 8px;
+    margin-bottom: 6px;
+    border-radius: 4px;
+    background: var(--test-bg-darker);
+    border-left: 3px solid var(--test-border);
+}
+
+.history-entry.latest {
+    border-left-color: var(--test-success);
+    background: rgba(72, 187, 120, 0.1);
+}
+
+.history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.history-time {
+    font-size: 10px;
+    color: var(--test-text-muted);
+}
+
+.history-status.passed {
+    color: var(--test-success);
+    font-weight: 600;
+}
+
+.history-status.failed {
+    color: var(--test-error);
+    font-weight: 600;
+}
+
+.history-details {
+    font-size: 10px;
+    color: var(--test-text-muted);
+    line-height: 1.3;
+}
+
+.no-history {
+    text-align: center;
+    color: var(--test-text-muted);
+    font-style: italic;
+    padding: 16px;
+}
+
+/* Test Export */
+.test-export {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+/* Floating Test Trigger Button */
+.test-trigger-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: var(--test-accent);
+    color: white;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    z-index: var(--z-test-trigger);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    transition: all 0.3s ease;
+    display: none; /* Hidden by default */
+    align-items: center;
+    justify-content: center;
+}
+
+.test-trigger-btn:hover {
+    background: #3182ce;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+.test-trigger-btn:active {
+    transform: translateY(0);
+}
+
+/* Test Visual Feedback */
+.test-highlight {
+    outline: 3px solid var(--test-accent) !important;
+    outline-offset: 2px;
+    animation: testHighlight 1s ease-in-out;
+}
+
+.test-marker {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: var(--test-error);
+    border-radius: 50%;
+    z-index: var(--z-test-highlight);
+    pointer-events: none;
+    animation: testMarker 2s ease-in-out;
+}
+
+.test-overlay {
+    position: absolute;
+    background: rgba(66, 153, 225, 0.2);
+    border: 2px dashed var(--test-accent);
+    z-index: var(--z-test-highlight);
+    pointer-events: none;
+    animation: testOverlay 3s ease-in-out;
+}
+
+/* Test Animations */
+@keyframes testHighlight {
+    0%, 100% { outline-color: var(--test-accent); }
+    50% { outline-color: var(--test-success); }
+}
+
+@keyframes testMarker {
+    0% { 
+        opacity: 1; 
+        transform: scale(1); 
+    }
+    50% { 
+        opacity: 0.7; 
+        transform: scale(1.5); 
+    }
+    100% { 
+        opacity: 0; 
+        transform: scale(2); 
+    }
+}
+
+@keyframes testOverlay {
+    0% { 
+        opacity: 0.8; 
+        transform: scale(0.9); 
+    }
+    50% { 
+        opacity: 0.4; 
+        transform: scale(1); 
+    }
+    100% { 
+        opacity: 0; 
+        transform: scale(1.1); 
+    }
+}
+
+@keyframes testPulse {
+    0%, 100% { 
+        background: var(--test-accent); 
+    }
+    50% { 
+        background: var(--test-success); 
+    }
+}
+
+/* Loading Animation */
+.test-loading {
+    animation: testPulse 1.5s ease-in-out infinite;
+}
+
+/* Responsive Design for Test Framework */
+@media (max-width: 1600px) {
+    .test-panel {
+        width: 400px;
+        right: 15px;
+        top: 15px;
+    }
+    
+    .test-trigger-btn {
+        bottom: 15px;
+        right: 15px;
+        width: 45px;
+        height: 45px;
+        font-size: 18px;
+    }
+}
+
+@media (max-width: 1280px) {
+    .test-panel {
+        width: 350px;
+        right: 10px;
+        top: 10px;
+        max-height: calc(100vh - 20px);
+    }
+    
+    .test-panel-content {
+        padding: 12px;
+        max-height: calc(100vh - 80px);
+    }
+    
+    .test-trigger-btn {
+        bottom: 10px;
+        right: 10px;
+        width: 40px;
+        height: 40px;
+        font-size: 16px;
+    }
+}
+
+@media (max-height: 800px) {
+    .test-panel {
+        max-height: calc(100vh - 10px);
+    }
+    
+    .test-panel-content {
+        max-height: calc(100vh - 70px);
+    }
+    
+    .test-history-content,
+    .metrics-display,
+    .logs-display,
+    .config-display {
+        max-height: 80px;
+    }
+}
+
+/* Integration Considerations */
+.test-panel,
+.test-trigger-btn,
+[data-test-ignore] {
+    /* Ensure test elements don't interfere with overlay functionality */
+    pointer-events: auto !important;
+    z-index: var(--z-test-panel) !important;
+}
+
+.test-panel *,
+.test-trigger-btn *,
+[data-test-ignore] * {
+    /* Ensure all test panel children are interactive */
+    pointer-events: auto !important;
+}
+
+.test-panel * {
+    /* Prevent test content from being draggable */
+    -webkit-user-drag: none;
+    -khtml-user-drag: none;
+    -moz-user-drag: none;
+    -o-user-drag: none;
+}
+
+/* Hide test framework from OBS capture when needed */
+@media screen and (max-width: 1px) {
+    .test-panel,
+    .test-trigger-btn {
+        display: none !important;
+    }
+}

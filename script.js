@@ -14,11 +14,21 @@ class DragManager {
         this.elements = [];
         this.snapEnabled = false;
         this.gridSize = 10;
+        
+        // OPTIMIZATION: Cache DOM references
+        this.overlayContainer = null;
+        this.alignmentGuides = null;
+        this.gridOverlay = null;
 
         this.init();
     }
 
     init() {
+        // OPTIMIZATION: Cache frequently used DOM elements
+        this.overlayContainer = document.querySelector('.overlay-container');
+        this.alignmentGuides = document.querySelector('.alignment-guides');
+        this.gridOverlay = document.getElementById('gridOverlay');
+        
         // Select all draggable elements
         const draggableSelectors = [
             '.player-nameplate',
@@ -35,14 +45,16 @@ class DragManager {
             });
         });
 
-        // Bind global mouse events
-        document.addEventListener('mousemove', this.handleMouseMove.bind(this));
-        document.addEventListener('mouseup', this.handleMouseUp.bind(this));
+        // OPTIMIZATION: Bind global mouse events with passive listeners where possible
+        document.addEventListener('mousemove', this.handleMouseMove.bind(this), { passive: false });
+        document.addEventListener('mouseup', this.handleMouseUp.bind(this), { passive: true });
 
-        // Prevent context menu on draggable elements
-        this.elements.forEach(element => {
-            element.addEventListener('contextmenu', (e) => e.preventDefault());
-        });
+        // Prevent context menu on draggable elements using event delegation
+        document.addEventListener('contextmenu', (e) => {
+            if (this.elements.some(el => el.contains(e.target))) {
+                e.preventDefault();
+            }
+        }, { passive: false });
         
         // Set up initial positions for all elements
         this.initializePositions();
@@ -143,9 +155,8 @@ class DragManager {
             newY = snapped.y;
         }
 
-        // Apply bounds checking using container dimensions (keep at least 50px visible)
-        const overlayContainer = document.querySelector('.overlay-container') || document.body;
-        const containerRect = overlayContainer.getBoundingClientRect();
+        // OPTIMIZATION: Use cached container reference
+        const containerRect = this.overlayContainer.getBoundingClientRect();
         
         // Get element dimensions from computed style (not current position)
         const computedStyle = getComputedStyle(this.currentElement);
@@ -198,8 +209,8 @@ class DragManager {
     convertToAbsolutePositioning(element) {
         // Get current computed position and container
         const rect = element.getBoundingClientRect();
-        const overlayContainer = document.querySelector('.overlay-container');
-        const containerRect = overlayContainer.getBoundingClientRect();
+        // OPTIMIZATION: Use cached container reference
+        const containerRect = this.overlayContainer.getBoundingClientRect();
         
         // Store original parent and positioning
         if (!element.dataset.originalParent) {
@@ -293,46 +304,39 @@ class DragManager {
         return { x: snappedX, y: snappedY };
     }
 
-    // Show drag guides
+    // OPTIMIZATION: Use cached DOM references for guides
     showDragGuides() {
-        const guides = document.querySelector('.alignment-guides');
-        if (guides) {
-            guides.style.display = 'block';
+        if (this.alignmentGuides) {
+            this.alignmentGuides.style.display = 'block';
             this.renderAlignmentGuides();
         }
         
-        if (this.snapEnabled) {
-            const gridOverlay = document.getElementById('gridOverlay');
-            if (gridOverlay) {
-                gridOverlay.style.display = 'block';
-            }
+        if (this.snapEnabled && this.gridOverlay) {
+            this.gridOverlay.style.display = 'block';
         }
     }
 
     // Hide drag guides
     hideDragGuides() {
-        const guides = document.querySelector('.alignment-guides');
-        if (guides) {
-            guides.style.display = 'none';
-            guides.innerHTML = ''; // Clear guide lines
+        if (this.alignmentGuides) {
+            this.alignmentGuides.style.display = 'none';
+            this.alignmentGuides.innerHTML = ''; // Clear guide lines
         }
         
-        const gridOverlay = document.getElementById('gridOverlay');
-        if (gridOverlay) {
-            gridOverlay.style.display = 'none';
+        if (this.gridOverlay) {
+            this.gridOverlay.style.display = 'none';
         }
     }
 
     // Render dynamic alignment guides
     renderAlignmentGuides() {
-        if (!this.currentElement) return;
+        if (!this.currentElement || !this.alignmentGuides) return;
         
-        const guides = document.querySelector('.alignment-guides');
-        const overlayContainer = document.querySelector('.overlay-container');
-        const containerRect = overlayContainer.getBoundingClientRect();
+        // OPTIMIZATION: Use cached container reference
+        const containerRect = this.overlayContainer.getBoundingClientRect();
         
         // Clear existing guides
-        guides.innerHTML = '';
+        this.alignmentGuides.innerHTML = '';
         
         // Center lines of the container
         const centerX = containerRect.width / 2;
@@ -350,7 +354,7 @@ class DragManager {
             background: var(--guide-color);
             pointer-events: none;
         `;
-        guides.appendChild(vCenterLine);
+        this.alignmentGuides.appendChild(vCenterLine);
         
         // Create horizontal center line
         const hCenterLine = document.createElement('div');
@@ -364,7 +368,7 @@ class DragManager {
             background: var(--guide-color);
             pointer-events: none;
         `;
-        guides.appendChild(hCenterLine);
+        this.alignmentGuides.appendChild(hCenterLine);
         
         // Add edge guides for other draggable elements
         this.elements.forEach(element => {
@@ -768,6 +772,7 @@ class ControlPanel {
         // Skew angle inputs (with degree display)
         this.setupRangeInput('nameplateSkewAngle', '--nameplate-skew-angle', 'deg');
         this.setupRangeInput('scorePlateSkewAngle', '--scoreplate-skew-angle', 'deg');
+        this.setupRangeInput('roundNameplateSkewAngle', '--round-nameplate-skew-angle', 'deg');
         
         // Mirror player settings checkbox
         this.setupMirrorPlayerSettings();
@@ -812,17 +817,86 @@ class ControlPanel {
         input.addEventListener('input', (e) => {
             const value = e.target.value;
             const finalValue = unit ? value + unit : value;
+            
+            // Update CSS property for all inputs
             this.updateCSSProperty(cssProperty, finalValue);
+            
+            // Force update of transforms for skew angles
+            if (inputId === 'nameplateSkewAngle') {
+                this.updateNameplateTransforms(parseInt(value));
+            } else if (inputId === 'scorePlateSkewAngle') {
+                this.updateScorePlateTransforms(parseInt(value));
+            } else if (inputId === 'roundNameplateSkewAngle') {
+                this.updateRoundNameplateClipPath(parseInt(value));
+            }
             
             if (valueDisplay) {
                 valueDisplay.textContent = finalValue;
             }
             
             // If this is a skew angle input and mirroring is enabled, update Player 2
-            if (this.isMirroringEnabled() && (inputId === 'nameplateSkewAngle' || inputId === 'scorePlateSkewAngle')) {
+            if (this.isMirroringEnabled() && (inputId === 'nameplateSkewAngle' || inputId === 'scorePlateSkewAngle' || inputId === 'roundNameplateSkewAngle')) {
                 this.mirrorPlayer1ToPlayer2();
             }
         });
+    }
+    
+    updateNameplateTransforms(angle) {
+        const nameplates = document.querySelectorAll('.player-nameplate');
+        const nameTexts = document.querySelectorAll('.player-name');
+        
+        nameplates.forEach((nameplate, index) => {
+            const isPlayer2 = nameplate.closest('.player-2');
+            const skewValue = isPlayer2 ? -angle : angle;
+            nameplate.style.transform = `skew(${skewValue}deg)`;
+        });
+        
+        nameTexts.forEach((nameText, index) => {
+            const isPlayer2 = nameText.closest('.player-2');
+            const skewValue = isPlayer2 ? angle : -angle;
+            nameText.style.transform = `skew(${skewValue}deg)`;
+        });
+    }
+    
+    updateScorePlateTransforms(angle) {
+        const scorePlates = document.querySelectorAll('.score-plate');
+        const scoreTexts = document.querySelectorAll('.score');
+        
+        scorePlates.forEach((scorePlate, index) => {
+            const isPlayer2 = scorePlate.closest('.player-2');
+            const skewValue = isPlayer2 ? -angle : angle;
+            scorePlate.style.transform = `skew(${skewValue}deg)`;
+        });
+        
+        scoreTexts.forEach((scoreText, index) => {
+            const isPlayer2 = scoreText.closest('.player-2');
+            const skewValue = isPlayer2 ? angle : -angle;
+            scoreText.style.transform = `skew(${skewValue}deg)`;
+        });
+    }
+    
+    updateRoundNameplateClipPath(angle) {
+        const roundNameplate = document.querySelector('.round-nameplate');
+        if (!roundNameplate) return;
+        
+        // Convert angle to a percentage offset for the trapezoidal shape
+        // For an isosceles trapezoid, we need to angle the sides inward/outward
+        // The angle determines how much the sides are angled
+        const sideOffset = (angle / 30) * 15; // Scale angle to percentage offset (max 15%)
+        
+        // Create isosceles trapezoid shape:
+        // - Top edge: parallel to bottom edge
+        // - Left side: angled based on the angle parameter
+        // - Right side: angled in the opposite direction (mirrored)
+        // - Bottom edge: parallel to top edge
+        const clipPath = `polygon(
+            ${Math.max(0, Math.min(100, 0 + sideOffset))}% 0%, 
+            ${Math.max(0, Math.min(100, 100 - sideOffset))}% 0%, 
+            ${Math.max(0, Math.min(100, 100 - sideOffset))}% 100%, 
+            ${Math.max(0, Math.min(100, 0 + sideOffset))}% 100%
+        )`;
+        
+        roundNameplate.style.clipPath = clipPath;
     }
     
     setupMirrorPlayerSettings() {
@@ -850,6 +924,7 @@ class ControlPanel {
                         gradStop: getComputedStyle(document.documentElement).getPropertyValue('--player2-grad-stop').trim(),
                         nameplateSkewAngle: getComputedStyle(document.documentElement).getPropertyValue('--nameplate-skew-angle').trim(),
                         scoreplateSkewAngle: getComputedStyle(document.documentElement).getPropertyValue('--scoreplate-skew-angle').trim(),
+                        roundNameplateSkewAngle: getComputedStyle(document.documentElement).getPropertyValue('--round-nameplate-skew-angle').trim(),
                         nameplateWidth: player2Nameplate ? parseInt(player2Nameplate.style.width) || 0 : 0,
                         nameplateHeight: player2Nameplate ? parseInt(player2Nameplate.style.height) || 0 : 0,
                         scoreplateWidth: player2ScorePlate ? parseInt(player2ScorePlate.style.width) || 0 : 0,
@@ -882,6 +957,7 @@ class ControlPanel {
                     this.updateCSSProperty('--player2-grad-stop', this.originalPlayer2Settings.gradStop);
                     this.updateCSSProperty('--nameplate-skew-angle', this.originalPlayer2Settings.nameplateSkewAngle);
                     this.updateCSSProperty('--scoreplate-skew-angle', this.originalPlayer2Settings.scoreplateSkewAngle);
+                    this.updateCSSProperty('--round-nameplate-skew-angle', this.originalPlayer2Settings.roundNameplateSkewAngle);
                     
                     // Update Player 2 color inputs to match original values
                     const player2StartInput = document.getElementById('player2GradStart');
@@ -892,6 +968,7 @@ class ControlPanel {
                     // Update Player 2 skew angle inputs to match original values
                     const nameplateSkewInput = document.getElementById('nameplateSkewAngle');
                     const scoreplateSkewInput = document.getElementById('scorePlateSkewAngle');
+                    const roundNameplateSkewInput = document.getElementById('roundNameplateSkewAngle');
                     if (nameplateSkewInput) {
                         const numericValue = this.originalPlayer2Settings.nameplateSkewAngle.replace('deg', '');
                         nameplateSkewInput.value = numericValue;
@@ -903,6 +980,12 @@ class ControlPanel {
                         scoreplateSkewInput.value = numericValue;
                         const valueDisplay = scoreplateSkewInput.parentElement.querySelector('.range-value');
                         if (valueDisplay) valueDisplay.textContent = this.originalPlayer2Settings.scoreplateSkewAngle;
+                    }
+                    if (roundNameplateSkewInput) {
+                        const numericValue = this.originalPlayer2Settings.roundNameplateSkewAngle.replace('deg', '');
+                        roundNameplateSkewInput.value = numericValue;
+                        const valueDisplay = roundNameplateSkewInput.parentElement.querySelector('.range-value');
+                        if (valueDisplay) valueDisplay.textContent = this.originalPlayer2Settings.roundNameplateSkewAngle;
                     }
                     
                     // Restore original Player 2 element sizes
@@ -953,7 +1036,8 @@ class ControlPanel {
         // Disable skew angle controls since they affect both players
         const skewControls = [
             'nameplateSkewAngle',
-            'scorePlateSkewAngle'
+            'scorePlateSkewAngle',
+            'roundNameplateSkewAngle'
         ];
         
         skewControls.forEach(controlId => {
@@ -966,7 +1050,7 @@ class ControlPanel {
         });
         
         // Also disable the skew angle labels
-        const skewLabels = document.querySelectorAll('label[for="nameplateSkewAngle"], label[for="scorePlateSkewAngle"]');
+        const skewLabels = document.querySelectorAll('label[for="nameplateSkewAngle"], label[for="scorePlateSkewAngle"], label[for="roundNameplateSkewAngle"]');
         skewLabels.forEach(label => {
             label.style.opacity = '0.5';
             label.style.cursor = 'not-allowed';
@@ -998,7 +1082,8 @@ class ControlPanel {
         // Re-enable skew angle controls
         const skewControls = [
             'nameplateSkewAngle',
-            'scorePlateSkewAngle'
+            'scorePlateSkewAngle',
+            'roundNameplateSkewAngle'
         ];
         
         skewControls.forEach(controlId => {
@@ -1011,7 +1096,7 @@ class ControlPanel {
         });
         
         // Also re-enable the skew angle labels
-        const skewLabels = document.querySelectorAll('label[for="nameplateSkewAngle"], label[for="scorePlateSkewAngle"]');
+        const skewLabels = document.querySelectorAll('label[for="nameplateSkewAngle"], label[for="scorePlateSkewAngle"], label[for="roundNameplateSkewAngle"]');
         skewLabels.forEach(label => {
             label.style.opacity = '1';
             label.style.cursor = 'default';
@@ -1029,12 +1114,14 @@ class ControlPanel {
         const player1Stop = getComputedStyle(document.documentElement).getPropertyValue('--player1-grad-stop').trim();
         const player1NameplateSkew = getComputedStyle(document.documentElement).getPropertyValue('--nameplate-skew-angle').trim();
         const player1ScoreplateSkew = getComputedStyle(document.documentElement).getPropertyValue('--scoreplate-skew-angle').trim();
+        const player1RoundNameplateSkew = getComputedStyle(document.documentElement).getPropertyValue('--round-nameplate-skew-angle').trim();
         
         // Update Player 2 CSS properties
         this.updateCSSProperty('--player2-grad-start', player1Start);
         this.updateCSSProperty('--player2-grad-stop', player1Stop);
         this.updateCSSProperty('--nameplate-skew-angle', player1NameplateSkew);
         this.updateCSSProperty('--scoreplate-skew-angle', player1ScoreplateSkew);
+        this.updateCSSProperty('--round-nameplate-skew-angle', player1RoundNameplateSkew);
         
         // Update Player 2 color inputs to match
         const player2StartInput = document.getElementById('player2GradStart');
@@ -1045,6 +1132,7 @@ class ControlPanel {
         // Update Player 2 skew angle inputs to match
         const nameplateSkewInput = document.getElementById('nameplateSkewAngle');
         const scoreplateSkewInput = document.getElementById('scorePlateSkewAngle');
+        const roundNameplateSkewInput = document.getElementById('roundNameplateSkewAngle');
         if (nameplateSkewInput) {
             const numericValue = player1NameplateSkew.replace('deg', '');
             nameplateSkewInput.value = numericValue;
@@ -1057,6 +1145,20 @@ class ControlPanel {
             const valueDisplay = scoreplateSkewInput.parentElement.querySelector('.range-value');
             if (valueDisplay) valueDisplay.textContent = player1ScoreplateSkew;
         }
+        if (roundNameplateSkewInput) {
+            const numericValue = player1RoundNameplateSkew.replace('deg', '');
+            roundNameplateSkewInput.value = numericValue;
+            const valueDisplay = roundNameplateSkewInput.parentElement.querySelector('.range-value');
+            if (valueDisplay) valueDisplay.textContent = player1RoundNameplateSkew;
+            // Update the clip-path for the round nameplate
+            this.updateRoundNameplateClipPath(parseInt(numericValue));
+        }
+        
+        // Update transforms to reflect the new skew angles
+        const nameplateNumericValue = parseInt(player1NameplateSkew.replace('deg', ''));
+        const scoreplateNumericValue = parseInt(player1ScoreplateSkew.replace('deg', ''));
+        this.updateNameplateTransforms(nameplateNumericValue);
+        this.updateScorePlateTransforms(scoreplateNumericValue);
         
         // Mirror Player 1 element sizes to Player 2
         const player1Nameplate = document.querySelector('.player-1 .player-nameplate');
@@ -1085,6 +1187,7 @@ class ControlPanel {
             this.originalPlayer2Settings.gradStop = player1Stop;
             this.originalPlayer2Settings.nameplateSkewAngle = player1NameplateSkew;
             this.originalPlayer2Settings.scoreplateSkewAngle = player1ScoreplateSkew;
+            this.originalPlayer2Settings.roundNameplateSkewAngle = player1RoundNameplateSkew;
             
             // Update size information in original settings
             if (player1Nameplate) {
@@ -1122,6 +1225,21 @@ class ControlPanel {
                 }
             }
         });
+        
+        // Initialize transforms based on current skew angles
+        const nameplateSkewInput = document.getElementById('nameplateSkewAngle');
+        const scorePlateSkewInput = document.getElementById('scorePlateSkewAngle');
+        const roundNameplateSkewInput = document.getElementById('roundNameplateSkewAngle');
+        
+        if (nameplateSkewInput) {
+            this.updateNameplateTransforms(parseInt(nameplateSkewInput.value));
+        }
+        if (scorePlateSkewInput) {
+            this.updateScorePlateTransforms(parseInt(scorePlateSkewInput.value));
+        }
+        if (roundNameplateSkewInput) {
+            this.updateRoundNameplateClipPath(parseInt(roundNameplateSkewInput.value));
+        }
     }
 
     // Public method to reset all values to defaults
@@ -1142,7 +1260,8 @@ class ControlPanel {
             '--font-size-score': '28px',
             '--font-size-round': '18px',
             '--nameplate-skew-angle': '-15deg',
-            '--scoreplate-skew-angle': '-15deg'
+            '--scoreplate-skew-angle': '-15deg',
+            '--round-nameplate-skew-angle': '-15deg'
         };
 
         Object.entries(defaults).forEach(([property, value]) => {
@@ -1151,6 +1270,11 @@ class ControlPanel {
 
         // Update input values to match defaults
         this.initializeValues();
+        
+        // Reset transforms to default values
+        this.updateNameplateTransforms(-15);
+        this.updateScorePlateTransforms(-15);
+        this.updateRoundNameplateClipPath(-15);
     }
 }
 
@@ -1945,7 +2069,8 @@ class ConfigurationManager {
             '--scoreplate-grad-start', '--scoreplate-grad-stop',
             '--roundplate-grad-start', '--roundplate-grad-stop',
             '--round-text-color',
-            '--font-main', '--font-size-name', '--font-size-score', '--font-size-round'
+            '--font-main', '--font-size-name', '--font-size-score', '--font-size-round',
+            '--nameplate-skew-angle', '--scoreplate-skew-angle', '--round-nameplate-skew-angle'
         ];
 
         propertiesToSave.forEach(prop => {
@@ -1962,6 +2087,29 @@ class ConfigurationManager {
         Object.entries(properties).forEach(([property, value]) => {
             document.documentElement.style.setProperty(property, value);
         });
+        
+        // Update transforms if skew angles were restored
+        if (properties['--nameplate-skew-angle']) {
+            const numericValue = properties['--nameplate-skew-angle'].replace('deg', '');
+            if (window.controlPanel) {
+                window.controlPanel.updateNameplateTransforms(parseInt(numericValue));
+            }
+        }
+        
+        if (properties['--scoreplate-skew-angle']) {
+            const numericValue = properties['--scoreplate-skew-angle'].replace('deg', '');
+            if (window.controlPanel) {
+                window.controlPanel.updateScorePlateTransforms(parseInt(numericValue));
+            }
+        }
+        
+        // Update round nameplate clip-path if the skew angle was restored
+        if (properties['--round-nameplate-skew-angle']) {
+            const numericValue = properties['--round-nameplate-skew-angle'].replace('deg', '');
+            if (window.controlPanel) {
+                window.controlPanel.updateRoundNameplateClipPath(parseInt(numericValue));
+            }
+        }
     }
 
     syncUIState() {

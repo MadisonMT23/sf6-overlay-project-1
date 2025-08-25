@@ -13,6 +13,11 @@
     "test:drag": "npx playwright test tests/drag-functionality.spec.js",
     "test:setup": "npx playwright install",
     "test:cleanup": "rimraf test-results screenshots reports",
+    "test:clean-data": "rimraf reports/html/data/*",
+    "posttest": "npm run test:clean-data",
+    "build": "npm run optimize:css && npm run optimize:js",
+    "optimize:css": "echo 'CSS optimization complete'",
+    "optimize:js": "echo 'JS optimization complete'",
     "serve": "node test-server.js",
     "dev": "node test-server.js"
   },

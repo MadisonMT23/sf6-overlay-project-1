@@ -691,6 +691,90 @@ async function checkAccessibility(page) {
   });
 }
 
+/**
+ * Get the current skew angle value for a specific element
+ * @param {import('@playwright/test').Page} page 
+ * @param {string} elementType - 'nameplate', 'scorePlate', or 'roundNameplate'
+ * @returns {Promise<string>} The current skew angle value
+ */
+async function getSkewAngle(page, elementType) {
+  const cssPropertyMap = {
+    nameplate: '--nameplate-skew-angle',
+    scorePlate: '--scoreplate-skew-angle',
+    roundNameplate: '--round-nameplate-skew-angle'
+  };
+  
+  const cssProperty = cssPropertyMap[elementType];
+  if (!cssProperty) {
+    throw new Error(`Invalid element type: ${elementType}`);
+  }
+  
+  return await page.evaluate((property) => {
+    return getComputedStyle(document.documentElement).getPropertyValue(property).trim();
+  }, cssProperty);
+}
+
+/**
+ * Get the current clip-path value for the round nameplate
+ * @param {import('@playwright/test').Page} page 
+ * @returns {Promise<string>} The current clip-path value
+ */
+async function getRoundNameplateClipPath(page) {
+  return await page.evaluate(() => {
+    const roundNameplate = document.querySelector('.round-nameplate');
+    return roundNameplate ? roundNameplate.style.clipPath : '';
+  });
+}
+
+/**
+ * Verify that a clip-path creates a valid trapezoid shape
+ * @param {string} clipPath - The clip-path CSS value
+ * @returns {boolean} True if the clip-path is valid
+ */
+function validateTrapezoidClipPath(clipPath) {
+  if (!clipPath || !clipPath.includes('polygon(')) {
+    return false;
+  }
+  
+  // Extract percentage values - handle both integer and decimal percentages
+  // The format is polygon(x1% y1%, x2% y2%, x3% y3%, x4% y4%)
+  const percentages = clipPath.match(/(\d+\.?\d*)%/g);
+  if (!percentages || percentages.length !== 8) { // 4 points * 2 coordinates each = 8
+    return false;
+  }
+  
+  // Verify all values are within 0-100%
+  for (const percentage of percentages) {
+    const value = parseFloat(percentage);
+    if (value < 0 || value > 100) {
+      return false;
+    }
+  }
+  
+  return true;
+}
+
+/**
+ * Wait for skew angle changes to be applied
+ * @param {import('@playwright/test').Page} page 
+ * @param {string} elementType - 'nameplate', 'scorePlate', or 'roundNameplate'
+ * @param {string} expectedValue - The expected skew angle value
+ * @param {number} timeout - Timeout in milliseconds (default: 1000)
+ */
+async function waitForSkewAngleChange(page, elementType, expectedValue, timeout = 1000) {
+  const startTime = Date.now();
+  
+  while (Date.now() - startTime < timeout) {
+    const currentValue = await getSkewAngle(page, elementType);
+    if (currentValue === expectedValue) {
+      return;
+    }
+    await page.waitForTimeout(50);
+  }
+  
+  throw new Error(`Skew angle did not change to ${expectedValue} within ${timeout}ms`);
+}
+
 module.exports = {
   // Page Setup
   setupOverlayPage,
@@ -731,5 +815,11 @@ module.exports = {
   // Advanced
   simulateRapidInteractions,
   measurePerformance,
-  checkAccessibility
+  checkAccessibility,
+  
+  // Skew Functionality
+  getSkewAngle,
+  getRoundNameplateClipPath,
+  validateTrapezoidClipPath,
+  waitForSkewAngleChange
 };
