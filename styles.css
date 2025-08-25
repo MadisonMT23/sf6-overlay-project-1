@@ -25,7 +25,8 @@
     --round-plate-height: 70px;
     
     /* Transform Values */
-    --skew-angle: -15deg;
+    --nameplate-skew-angle: -15deg;
+    --scoreplate-skew-angle: -15deg;
     --hover-scale: 1.05;
     
     /* Typography - Optimized for 1920x1080 */
@@ -143,7 +144,7 @@ html, body {
     width: var(--nameplate-width);
     height: var(--nameplate-height);
     background: linear-gradient(135deg, var(--player1-grad-start), var(--player1-grad-stop));
-    --extra-transform: skew(var(--skew-angle));
+    --extra-transform: skew(var(--nameplate-skew-angle));
     display: flex;
     position: absolute;
     cursor: move;
@@ -156,19 +157,19 @@ html, body {
 
 .player-2 .player-nameplate {
     background: linear-gradient(135deg, var(--player2-grad-start), var(--player2-grad-stop));
-    --extra-transform: skew(calc(-1 * var(--skew-angle)));
+    --extra-transform: skew(calc(-1 * var(--nameplate-skew-angle)));
 }
 
 .player-nameplate:hover {
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
     border-color: var(--border-hover);
     /* Simplified hover - removed scaling to prevent conflicts */
-    --extra-transform: skew(var(--skew-angle));
+    --extra-transform: skew(var(--nameplate-skew-angle));
 }
 
 .player-2 .player-nameplate:hover {
     /* Simplified hover - removed scaling to prevent conflicts */
-    --extra-transform: skew(calc(-1 * var(--skew-angle)));
+    --extra-transform: skew(calc(-1 * var(--nameplate-skew-angle)));
 }
 
 /* Player Name Text */
@@ -179,7 +180,7 @@ html, body {
     text-transform: uppercase;
     letter-spacing: 1px;
     text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-    transform: skew(calc(-1 * var(--skew-angle)));
+    transform: skew(calc(-1 * var(--nameplate-skew-angle)));
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -187,7 +188,7 @@ html, body {
 }
 
 .player-2 .player-name {
-    transform: skew(var(--skew-angle));
+    transform: skew(var(--nameplate-skew-angle));
 }
 
 /* Score Plate - Smaller Parallelogram */
@@ -195,7 +196,7 @@ html, body {
     width: var(--scoreplate-width);
     height: var(--scoreplate-height);
     background: linear-gradient(135deg, var(--scoreplate-grad-start), var(--scoreplate-grad-stop));
-    --extra-transform: skew(var(--skew-angle));
+    --extra-transform: skew(var(--scoreplate-skew-angle));
     display: flex;
     align-items: center;
     justify-content: center;
@@ -205,18 +206,18 @@ html, body {
 }
 
 .player-2 .score-plate {
-    --extra-transform: skew(calc(-1 * var(--skew-angle)));
+    --extra-transform: skew(calc(-1 * var(--scoreplate-skew-angle)));
 }
 
 .score-plate:hover {
     background: linear-gradient(135deg, var(--scoreplate-grad-stop), var(--scoreplate-grad-start));
     /* Simplified hover - removed scaling to prevent erratic movement */
-    --extra-transform: skew(var(--skew-angle));
+    --extra-transform: skew(var(--scoreplate-skew-angle));
 }
 
 .player-2 .score-plate:hover {
     /* Simplified hover - removed scaling to prevent erratic movement */
-    --extra-transform: skew(calc(-1 * var(--skew-angle)));
+    --extra-transform: skew(calc(-1 * var(--scoreplate-skew-angle)));
 }
 
 /* Score Text */
@@ -225,11 +226,11 @@ html, body {
     font-size: var(--font-size-score);
     font-weight: var(--font-weight-bold);
     text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
-    transform: skew(calc(-1 * var(--skew-angle)));
+    transform: skew(calc(-1 * var(--scoreplate-skew-angle)));
 }
 
 .player-2 .score {
-    transform: skew(var(--skew-angle));
+    transform: skew(var(--scoreplate-skew-angle));
 }
 
 /* Round Section */

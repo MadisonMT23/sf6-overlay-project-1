@@ -765,6 +765,10 @@ class ControlPanel {
         this.setupRangeInput('fontSizeScore', '--font-size-score', 'px');
         this.setupRangeInput('fontSizeRound', '--font-size-round', 'px');
         
+        // Skew angle inputs (with degree display)
+        this.setupRangeInput('nameplateSkewAngle', '--nameplate-skew-angle', 'deg');
+        this.setupRangeInput('scorePlateSkewAngle', '--scoreplate-skew-angle', 'deg');
+        
         // Mirror player settings checkbox
         this.setupMirrorPlayerSettings();
 
@@ -813,6 +817,11 @@ class ControlPanel {
             if (valueDisplay) {
                 valueDisplay.textContent = finalValue;
             }
+            
+            // If this is a skew angle input and mirroring is enabled, update Player 2
+            if (this.isMirroringEnabled() && (inputId === 'nameplateSkewAngle' || inputId === 'scorePlateSkewAngle')) {
+                this.mirrorPlayer1ToPlayer2();
+            }
         });
     }
     
@@ -839,6 +848,8 @@ class ControlPanel {
                     this.originalPlayer2Settings = {
                         gradStart: getComputedStyle(document.documentElement).getPropertyValue('--player2-grad-start').trim(),
                         gradStop: getComputedStyle(document.documentElement).getPropertyValue('--player2-grad-stop').trim(),
+                        nameplateSkewAngle: getComputedStyle(document.documentElement).getPropertyValue('--nameplate-skew-angle').trim(),
+                        scoreplateSkewAngle: getComputedStyle(document.documentElement).getPropertyValue('--scoreplate-skew-angle').trim(),
                         nameplateWidth: player2Nameplate ? parseInt(player2Nameplate.style.width) || 0 : 0,
                         nameplateHeight: player2Nameplate ? parseInt(player2Nameplate.style.height) || 0 : 0,
                         scoreplateWidth: player2ScorePlate ? parseInt(player2ScorePlate.style.width) || 0 : 0,
@@ -869,12 +880,30 @@ class ControlPanel {
                 if (this.originalPlayer2Settings) {
                     this.updateCSSProperty('--player2-grad-start', this.originalPlayer2Settings.gradStart);
                     this.updateCSSProperty('--player2-grad-stop', this.originalPlayer2Settings.gradStop);
+                    this.updateCSSProperty('--nameplate-skew-angle', this.originalPlayer2Settings.nameplateSkewAngle);
+                    this.updateCSSProperty('--scoreplate-skew-angle', this.originalPlayer2Settings.scoreplateSkewAngle);
                     
                     // Update Player 2 color inputs to match original values
                     const player2StartInput = document.getElementById('player2GradStart');
                     const player2StopInput = document.getElementById('player2GradStop');
                     if (player2StartInput) player2StartInput.value = this.originalPlayer2Settings.gradStart;
                     if (player2StopInput) player2StopInput.value = this.originalPlayer2Settings.gradStop;
+                    
+                    // Update Player 2 skew angle inputs to match original values
+                    const nameplateSkewInput = document.getElementById('nameplateSkewAngle');
+                    const scoreplateSkewInput = document.getElementById('scorePlateSkewAngle');
+                    if (nameplateSkewInput) {
+                        const numericValue = this.originalPlayer2Settings.nameplateSkewAngle.replace('deg', '');
+                        nameplateSkewInput.value = numericValue;
+                        const valueDisplay = nameplateSkewInput.parentElement.querySelector('.range-value');
+                        if (valueDisplay) valueDisplay.textContent = this.originalPlayer2Settings.nameplateSkewAngle;
+                    }
+                    if (scoreplateSkewInput) {
+                        const numericValue = this.originalPlayer2Settings.scoreplateSkewAngle.replace('deg', '');
+                        scoreplateSkewInput.value = numericValue;
+                        const valueDisplay = scoreplateSkewInput.parentElement.querySelector('.range-value');
+                        if (valueDisplay) valueDisplay.textContent = this.originalPlayer2Settings.scoreplateSkewAngle;
+                    }
                     
                     // Restore original Player 2 element sizes
                     const player2Nameplate = document.querySelector('.player-2 .player-nameplate');
@@ -920,6 +949,28 @@ class ControlPanel {
             label.style.opacity = '0.5';
             label.style.cursor = 'not-allowed';
         });
+        
+        // Disable skew angle controls since they affect both players
+        const skewControls = [
+            'nameplateSkewAngle',
+            'scorePlateSkewAngle'
+        ];
+        
+        skewControls.forEach(controlId => {
+            const control = document.getElementById(controlId);
+            if (control) {
+                control.disabled = true;
+                control.style.opacity = '0.5';
+                control.style.cursor = 'not-allowed';
+            }
+        });
+        
+        // Also disable the skew angle labels
+        const skewLabels = document.querySelectorAll('label[for="nameplateSkewAngle"], label[for="scorePlateSkewAngle"]');
+        skewLabels.forEach(label => {
+            label.style.opacity = '0.5';
+            label.style.cursor = 'not-allowed';
+        });
     }
     
     enablePlayer2Controls() {
@@ -943,6 +994,28 @@ class ControlPanel {
             label.style.opacity = '1';
             label.style.cursor = 'default';
         });
+        
+        // Re-enable skew angle controls
+        const skewControls = [
+            'nameplateSkewAngle',
+            'scorePlateSkewAngle'
+        ];
+        
+        skewControls.forEach(controlId => {
+            const control = document.getElementById(controlId);
+            if (control) {
+                control.disabled = false;
+                control.style.opacity = '1';
+                control.style.cursor = 'pointer';
+            }
+        });
+        
+        // Also re-enable the skew angle labels
+        const skewLabels = document.querySelectorAll('label[for="nameplateSkewAngle"], label[for="scorePlateSkewAngle"]');
+        skewLabels.forEach(label => {
+            label.style.opacity = '1';
+            label.style.cursor = 'default';
+        });
     }
     
     isMirroringEnabled() {
@@ -954,16 +1027,36 @@ class ControlPanel {
         // Get current Player 1 values
         const player1Start = getComputedStyle(document.documentElement).getPropertyValue('--player1-grad-start').trim();
         const player1Stop = getComputedStyle(document.documentElement).getPropertyValue('--player1-grad-stop').trim();
+        const player1NameplateSkew = getComputedStyle(document.documentElement).getPropertyValue('--nameplate-skew-angle').trim();
+        const player1ScoreplateSkew = getComputedStyle(document.documentElement).getPropertyValue('--scoreplate-skew-angle').trim();
         
         // Update Player 2 CSS properties
         this.updateCSSProperty('--player2-grad-start', player1Start);
         this.updateCSSProperty('--player2-grad-stop', player1Stop);
+        this.updateCSSProperty('--nameplate-skew-angle', player1NameplateSkew);
+        this.updateCSSProperty('--scoreplate-skew-angle', player1ScoreplateSkew);
         
         // Update Player 2 color inputs to match
         const player2StartInput = document.getElementById('player2GradStart');
         const player2StopInput = document.getElementById('player2GradStop');
         if (player2StartInput) player2StartInput.value = player1Start;
         if (player2StopInput) player2StopInput.value = player1Stop;
+        
+        // Update Player 2 skew angle inputs to match
+        const nameplateSkewInput = document.getElementById('nameplateSkewAngle');
+        const scoreplateSkewInput = document.getElementById('scorePlateSkewAngle');
+        if (nameplateSkewInput) {
+            const numericValue = player1NameplateSkew.replace('deg', '');
+            nameplateSkewInput.value = numericValue;
+            const valueDisplay = nameplateSkewInput.parentElement.querySelector('.range-value');
+            if (valueDisplay) valueDisplay.textContent = player1NameplateSkew;
+        }
+        if (scoreplateSkewInput) {
+            const numericValue = player1ScoreplateSkew.replace('deg', '');
+            scoreplateSkewInput.value = numericValue;
+            const valueDisplay = scoreplateSkewInput.parentElement.querySelector('.range-value');
+            if (valueDisplay) valueDisplay.textContent = player1ScoreplateSkew;
+        }
         
         // Mirror Player 1 element sizes to Player 2
         const player1Nameplate = document.querySelector('.player-1 .player-nameplate');
@@ -990,6 +1083,8 @@ class ControlPanel {
         if (this.originalPlayer2Settings) {
             this.originalPlayer2Settings.gradStart = player1Start;
             this.originalPlayer2Settings.gradStop = player1Stop;
+            this.originalPlayer2Settings.nameplateSkewAngle = player1NameplateSkew;
+            this.originalPlayer2Settings.scoreplateSkewAngle = player1ScoreplateSkew;
             
             // Update size information in original settings
             if (player1Nameplate) {
@@ -1045,7 +1140,9 @@ class ControlPanel {
             '--font-main': "'Arial', 'Helvetica', sans-serif",
             '--font-size-name': '22px',
             '--font-size-score': '28px',
-            '--font-size-round': '18px'
+            '--font-size-round': '18px',
+            '--nameplate-skew-angle': '-15deg',
+            '--scoreplate-skew-angle': '-15deg'
         };
 
         Object.entries(defaults).forEach(([property, value]) => {
