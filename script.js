@@ -880,20 +880,27 @@ class ControlPanel {
         if (!roundNameplate) return;
         
         // Convert angle to a percentage offset for the trapezoidal shape
-        // For an isosceles trapezoid, we need to angle the sides inward/outward
-        // The angle determines how much the sides are angled
+        // For an isosceles trapezoid, we need to create a shape where:
+        // - The left side angles inward/outward based on the angle
+        // - The right side angles in the opposite direction (mirrored)
+        // This creates a proper isosceles trapezoid effect
         const sideOffset = (angle / 30) * 15; // Scale angle to percentage offset (max 15%)
         
         // Create isosceles trapezoid shape:
-        // - Top edge: parallel to bottom edge
-        // - Left side: angled based on the angle parameter
-        // - Right side: angled in the opposite direction (mirrored)
-        // - Bottom edge: parallel to top edge
+        // - Top edge: angled based on the angle parameter
+        // - Left side: vertical
+        // - Right side: vertical  
+        // - Bottom edge: angled in the opposite direction to maintain the skew effect
+        const topLeft = Math.max(0, Math.min(100, 0 + sideOffset));
+        const topRight = Math.max(0, Math.min(100, 100 - sideOffset));
+        const bottomLeft = Math.max(0, Math.min(100, 0 - sideOffset));
+        const bottomRight = Math.max(0, Math.min(100, 100 + sideOffset));
+        
         const clipPath = `polygon(
-            ${Math.max(0, Math.min(100, 0 + sideOffset))}% 0%, 
-            ${Math.max(0, Math.min(100, 100 - sideOffset))}% 0%, 
-            ${Math.max(0, Math.min(100, 100 - sideOffset))}% 100%, 
-            ${Math.max(0, Math.min(100, 0 + sideOffset))}% 100%
+            ${topLeft}% 0%, 
+            ${topRight}% 0%, 
+            ${bottomRight}% 100%, 
+            ${bottomLeft}% 100%
         )`;
         
         roundNameplate.style.clipPath = clipPath;

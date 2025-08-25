@@ -409,10 +409,7 @@ body.dragging-active .dragging {
     transition: none !important;
 }
 
-/* Ensure clip-path is preserved for round nameplate */
-.round-nameplate {
-    clip-path: polygon(3.8% 0%, 96.2% 0%, 100% 100%, 0% 100%) !important;
-}
+
 
 /* Support for absolute positioned elements */
 .overlay-container {
