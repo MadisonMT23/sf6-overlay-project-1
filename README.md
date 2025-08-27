@@ -97,10 +97,18 @@ The overlay supports persistent match data storage for tournament organization:
 
 **Automatic Loading**: Match data is automatically loaded when the page refreshes, ensuring the overlay always displays the most recent information.
 
+**Auto-Save Functionality**: All changes are automatically saved to the server after a 500ms delay:
+- **Real-time Updates**: Type in player names, change scores, or modify any field and it saves automatically
+- **Debounced Saving**: Prevents excessive server requests by waiting 500ms after the last change
+- **Visual Feedback**: Status indicator shows "Auto-saved" when changes are successfully saved
+- **No Manual Save Required**: Eliminates the need to click a save button
+- **Automatic OBS Refresh**: Automatically triggers OBS browser source refresh 1 second after successful auto-save
+
 **OBS Browser Source Support**: Special features for OBS integration:
 - **Manual Refresh**: Click "🔄 Refresh Data" to reload match data from the server
 - **Auto Refresh**: Enable automatic data refresh every 5 seconds with "⏰ Auto Refresh"
 - **Force OBS Refresh**: Use "🔄 Force OBS Refresh" to bypass OBS browser source caching
+- **Automatic OBS Refresh**: Automatically refreshes OBS browser source 1 second after any data change
 - **Cache-Busting Headers**: Server sends no-cache headers to prevent OBS from caching content
 - **Visual Feedback**: Status indicators show when data is loading, updated, or has errors
 
@@ -170,11 +178,12 @@ The overlay is optimized for OBS Browser Source:
 
 **Problem**: Saved data not showing in OBS
 **Solutions**:
-1. Click "🔄 Refresh Data" in the match panel
-2. Enable "⏰ Auto Refresh" for automatic updates
-3. Use "🔄 Force OBS Refresh" to bypass caching
-4. Check OBS browser source settings (refresh when active)
-5. Restart the browser source in OBS
+1. Wait 1 second - automatic OBS refresh should trigger after any data change
+2. Click "🔄 Refresh Data" in the match panel
+3. Enable "⏰ Auto Refresh" for automatic updates
+4. Use "🔄 Force OBS Refresh" to bypass caching
+5. Check OBS browser source settings (refresh when active)
+6. Restart the browser source in OBS
 
 **Problem**: OBS browser source not updating
 **Solutions**:

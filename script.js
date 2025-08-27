@@ -1470,6 +1470,7 @@ class MatchManager {
             player1NameInput.addEventListener('input', (e) => {
                 this.player1Name = e.target.value;
                 this.updateDisplay();
+                this.autoSaveMatchData();
             });
         }
         
@@ -1478,6 +1479,7 @@ class MatchManager {
             player2NameInput.addEventListener('input', (e) => {
                 this.player2Name = e.target.value;
                 this.updateDisplay();
+                this.autoSaveMatchData();
             });
         }
         
@@ -1490,6 +1492,7 @@ class MatchManager {
             player1ScoreInput.addEventListener('input', (e) => {
                 this.player1Score = parseInt(e.target.value) || 0;
                 this.updateDisplay();
+                this.autoSaveMatchData();
             });
         }
         
@@ -1498,6 +1501,7 @@ class MatchManager {
             player2ScoreInput.addEventListener('input', (e) => {
                 this.player2Score = parseInt(e.target.value) || 0;
                 this.updateDisplay();
+                this.autoSaveMatchData();
             });
         }
         
@@ -1510,6 +1514,7 @@ class MatchManager {
             roundTextInput.addEventListener('change', (e) => {
                 this.roundText = e.target.value;
                 this.updateDisplay();
+                this.autoSaveMatchData();
             });
         }
         
@@ -1519,6 +1524,7 @@ class MatchManager {
                 this.matchText = e.target.value;
                 this.currentGame = parseInt(e.target.value.match(/\d+/)[0]) || 1;
                 this.updateDisplay();
+                this.autoSaveMatchData();
             });
         }
     }
@@ -1533,6 +1539,7 @@ class MatchManager {
                 this.player1Score = Math.max(0, this.player1Score - 1);
                 this.updateDisplay();
                 this.updateScoreInput('player1ScoreInput', this.player1Score);
+                this.autoSaveMatchData();
             });
         }
         
@@ -1541,6 +1548,7 @@ class MatchManager {
                 this.player1Score = Math.min(99, this.player1Score + 1);
                 this.updateDisplay();
                 this.updateScoreInput('player1ScoreInput', this.player1Score);
+                this.autoSaveMatchData();
             });
         }
         
@@ -1553,6 +1561,7 @@ class MatchManager {
                 this.player2Score = Math.max(0, this.player2Score - 1);
                 this.updateDisplay();
                 this.updateScoreInput('player2ScoreInput', this.player2Score);
+                this.autoSaveMatchData();
             });
         }
         
@@ -1561,6 +1570,7 @@ class MatchManager {
                 this.player2Score = Math.min(99, this.player2Score + 1);
                 this.updateDisplay();
                 this.updateScoreInput('player2ScoreInput', this.player2Score);
+                this.autoSaveMatchData();
             });
         }
     }
@@ -1598,25 +1608,7 @@ class MatchManager {
             });
         }
 
-        // Save match data button
-        const saveMatchDataBtn = document.getElementById('saveMatchData');
-        if (saveMatchDataBtn) {
-            saveMatchDataBtn.addEventListener('click', async () => {
-                saveMatchDataBtn.textContent = 'Saving...';
-                const success = await this.saveMatchData();
-                if (success) {
-                    saveMatchDataBtn.textContent = 'Saved!';
-                    setTimeout(() => {
-                        saveMatchDataBtn.textContent = 'Save Match Data';
-                    }, 2000);
-                } else {
-                    saveMatchDataBtn.textContent = 'Error!';
-                    setTimeout(() => {
-                        saveMatchDataBtn.textContent = 'Save Match Data';
-                    }, 2000);
-                }
-            });
-        }
+
 
         // Load match data button
         const loadMatchDataBtn = document.getElementById('loadMatchData');
@@ -1720,6 +1712,7 @@ class MatchManager {
         this.updateDisplay();
         this.updateScoreInput('player1ScoreInput', 0);
         this.updateScoreInput('player2ScoreInput', 0);
+        this.autoSaveMatchData();
         console.log('Scores reset');
     }
     
@@ -1733,6 +1726,7 @@ class MatchManager {
             matchTextInput.value = this.matchText;
         }
         
+        this.autoSaveMatchData();
         console.log(`Advanced to ${this.matchText}`);
     }
     
@@ -1754,6 +1748,7 @@ class MatchManager {
         this.updateScoreInput('player1ScoreInput', this.player1Score);
         this.updateScoreInput('player2ScoreInput', this.player2Score);
         
+        this.autoSaveMatchData();
         console.log('Players swapped');
     }
     
@@ -1781,6 +1776,7 @@ class MatchManager {
         this.updateScoreInput('player1ScoreInput', 0);
         this.updateScoreInput('player2ScoreInput', 0);
         
+        this.autoSaveMatchData();
         console.log('Match reset');
     }
     
@@ -1877,6 +1873,44 @@ class MatchManager {
             console.error('Failed to save match data:', error);
             return false;
         }
+    }
+
+    // Auto-save match data with debouncing
+    autoSaveMatchData() {
+        // Clear any existing timeout
+        if (this.autoSaveTimeout) {
+            clearTimeout(this.autoSaveTimeout);
+        }
+        
+        // Set a new timeout to save after 500ms of no changes
+        this.autoSaveTimeout = setTimeout(async () => {
+            const success = await this.saveMatchData();
+            
+            // Show subtle visual feedback
+            const statusElement = document.getElementById('dataStatus');
+            if (statusElement) {
+                if (success) {
+                    statusElement.textContent = 'Auto-saved';
+                    statusElement.className = 'data-status success';
+                    setTimeout(() => {
+                        statusElement.textContent = 'Ready';
+                        statusElement.className = 'data-status';
+                    }, 1000);
+                    
+                    // Trigger OBS refresh after 1 second if in OBS environment
+                    setTimeout(() => {
+                        this.triggerOBSRefresh();
+                    }, 1000);
+                } else {
+                    statusElement.textContent = 'Auto-save failed';
+                    statusElement.className = 'data-status error';
+                    setTimeout(() => {
+                        statusElement.textContent = 'Ready';
+                        statusElement.className = 'data-status';
+                    }, 2000);
+                }
+            }
+        }, 500); // 500ms delay
     }
 
     // Load match data from server
@@ -2096,6 +2130,31 @@ class MatchManager {
         } else {
             // For regular browsers, just reload
             window.location.reload(true);
+        }
+    }
+
+    // Trigger OBS refresh (called automatically after auto-save)
+    triggerOBSRefresh() {
+        // Check if we're in OBS browser source
+        const isOBS = /OBS|Headless/.test(navigator.userAgent);
+        
+        if (isOBS) {
+            console.log('Auto-triggering OBS refresh after data change');
+            
+            // Add cache-busting parameter to force refresh
+            const currentUrl = new URL(window.location.href);
+            currentUrl.searchParams.set('_t', Date.now());
+            
+            // Try to reload the page with cache-busting
+            try {
+                window.location.href = currentUrl.toString();
+            } catch (error) {
+                console.log('Could not auto-trigger OBS refresh, falling back to normal refresh');
+                window.location.reload(true);
+            }
+        } else {
+            // For regular browsers, just log that we would refresh
+            console.log('Auto-refresh triggered (not in OBS environment)');
         }
     }
 
