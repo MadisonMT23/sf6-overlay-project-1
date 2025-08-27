@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OBS Refresh Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #1a1a1a;
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .test-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #2a2a2a;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        
+        .test-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #333;
+            border-radius: 5px;
+        }
+        
+        .test-button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .test-button:hover {
+            background: #45a049;
+        }
+        
+        .test-button.danger {
+            background: #f44336;
+        }
+        
+        .test-button.danger:hover {
+            background: #da190b;
+        }
+        
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        
+        .status.success {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .status.error {
+            background: #f44336;
+            color: white;
+        }
+        
+        .status.info {
+            background: #2196F3;
+            color: white;
+        }
+        
+        .data-display {
+            background: #444;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            margin: 10px 0;
+        }
+        
+        .obs-info {
+            background: #ff9800;
+            color: #000;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>OBS Browser Source Refresh Test</h1>
+        
+        <div class="test-section">
+            <h2>Environment Detection</h2>
+            <div id="envInfo" class="obs-info">
+                Detecting environment...
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h2>Match Data Management</h2>
+            <button class="test-button" onclick="testSaveData()">Save Test Data</button>
+            <button class="test-button" onclick="testLoadData()">Load Data</button>
+            <button class="test-button" onclick="testRefreshData()">Refresh Data</button>
+            <button class="test-button danger" onclick="forceRefresh()">Force OBS Refresh</button>
+            
+            <div id="status" class="status info">Ready</div>
+            
+            <h3>Current Data:</h3>
+            <div id="dataDisplay" class="data-display">No data loaded</div>
+        </div>
+        
+        <div class="test-section">
+            <h2>Auto Refresh Test</h2>
+            <button class="test-button" onclick="toggleAutoRefresh()" id="autoRefreshBtn">Start Auto Refresh</button>
+            <div id="autoRefreshStatus" class="status info">Auto refresh disabled</div>
+        </div>
+        
+        <div class="test-section">
+            <h2>Cache Test</h2>
+            <p>This page includes cache-busting headers. Check the network tab to verify no-cache headers are being sent.</p>
+            <button class="test-button" onclick="checkCacheHeaders()">Check Cache Headers</button>
+            <div id="cacheInfo" class="data-display">Click to check cache headers</div>
+        </div>
+    </div>
+
+    <script>
+        let autoRefreshInterval = null;
+        
+        // Detect environment
+        function detectEnvironment() {
+            const userAgent = navigator.userAgent;
+            const isOBS = /OBS|Headless/.test(userAgent);
+            const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+            
+            const envInfo = document.getElementById('envInfo');
+            envInfo.innerHTML = `
+                <strong>Environment Detection:</strong><br>
+                User Agent: ${userAgent}<br>
+                Is OBS: ${isOBS ? 'YES' : 'NO'}<br>
+                Is Localhost: ${isLocalhost ? 'YES' : 'NO'}<br>
+                URL: ${window.location.href}<br>
+                Timestamp: ${new Date().toISOString()}
+            `;
+        }
+        
+        // Test save data
+        async function testSaveData() {
+            const status = document.getElementById('status');
+            status.textContent = 'Saving test data...';
+            status.className = 'status info';
+            
+            try {
+                const testData = {
+                    version: "1.0",
+                    currentMatch: {
+                        player1: {
+                            name: "Test Player 1",
+                            score: Math.floor(Math.random() * 10),
+                            character: "Ryu",
+                            team: "Team A"
+                        },
+                        player2: {
+                            name: "Test Player 2", 
+                            score: Math.floor(Math.random() * 10),
+                            character: "Ken",
+                            team: "Team B"
+                        },
+                        round: {
+                            name: "Test Round",
+                            match: "Game " + Math.floor(Math.random() * 5 + 1),
+                            currentGame: Math.floor(Math.random() * 5 + 1),
+                            bestOf: 3
+                        },
+                        tournament: {
+                            name: "Test Tournament",
+                            event: "Test Event",
+                            date: new Date().toISOString().split('T')[0]
+                        },
+                        timestamp: new Date().toISOString()
+                    }
+                };
+                
+                const response = await fetch('/api/match-data', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(testData)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                status.textContent = 'Test data saved successfully!';
+                status.className = 'status success';
+                
+                // Update display
+                document.getElementById('dataDisplay').textContent = JSON.stringify(testData, null, 2);
+                
+            } catch (error) {
+                console.error('Failed to save test data:', error);
+                status.textContent = 'Failed to save test data: ' + error.message;
+                status.className = 'status error';
+            }
+        }
+        
+        // Test load data
+        async function testLoadData() {
+            const status = document.getElementById('status');
+            status.textContent = 'Loading data...';
+            status.className = 'status info';
+            
+            try {
+                const response = await fetch('/api/match-data', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                status.textContent = 'Data loaded successfully!';
+                status.className = 'status success';
+                
+                // Update display
+                document.getElementById('dataDisplay').textContent = JSON.stringify(data, null, 2);
+                
+            } catch (error) {
+                console.error('Failed to load data:', error);
+                status.textContent = 'Failed to load data: ' + error.message;
+                status.className = 'status error';
+            }
+        }
+        
+        // Test refresh data
+        async function testRefreshData() {
+            const status = document.getElementById('status');
+            status.textContent = 'Refreshing data...';
+            status.className = 'status info';
+            
+            try {
+                // Add cache-busting parameter
+                const url = new URL('/api/match-data', window.location.origin);
+                url.searchParams.set('_t', Date.now());
+                
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                status.textContent = 'Data refreshed successfully!';
+                status.className = 'status success';
+                
+                // Update display
+                document.getElementById('dataDisplay').textContent = JSON.stringify(data, null, 2);
+                
+            } catch (error) {
+                console.error('Failed to refresh data:', error);
+                status.textContent = 'Failed to refresh data: ' + error.message;
+                status.className = 'status error';
+            }
+        }
+        
+        // Force OBS refresh
+        function forceRefresh() {
+            const status = document.getElementById('status');
+            status.textContent = 'Forcing OBS refresh...';
+            status.className = 'status info';
+            
+            // Add cache-busting parameter to force refresh
+            const currentUrl = new URL(window.location.href);
+            currentUrl.searchParams.set('_t', Date.now());
+            
+            setTimeout(() => {
+                window.location.href = currentUrl.toString();
+            }, 500);
+        }
+        
+        // Toggle auto refresh
+        function toggleAutoRefresh() {
+            const btn = document.getElementById('autoRefreshBtn');
+            const status = document.getElementById('autoRefreshStatus');
+            
+            if (autoRefreshInterval) {
+                // Stop auto refresh
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+                btn.textContent = 'Start Auto Refresh';
+                status.textContent = 'Auto refresh disabled';
+                status.className = 'status info';
+            } else {
+                // Start auto refresh
+                autoRefreshInterval = setInterval(async () => {
+                    await testRefreshData();
+                }, 3000); // Refresh every 3 seconds
+                
+                btn.textContent = 'Stop Auto Refresh';
+                status.textContent = 'Auto refresh active (3s intervals)';
+                status.className = 'status success';
+            }
+        }
+        
+        // Check cache headers
+        async function checkCacheHeaders() {
+            const cacheInfo = document.getElementById('cacheInfo');
+            cacheInfo.textContent = 'Checking cache headers...';
+            
+            try {
+                const response = await fetch('/api/match-data', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                const headers = {};
+                response.headers.forEach((value, key) => {
+                    headers[key] = value;
+                });
+                
+                cacheInfo.textContent = 'Cache Headers:\n' + JSON.stringify(headers, null, 2);
+                
+            } catch (error) {
+                cacheInfo.textContent = 'Failed to check cache headers: ' + error.message;
+            }
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            detectEnvironment();
+            testLoadData(); // Load data on page load
+        });
+    </script>
+</body>
+</html>

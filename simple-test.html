@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple API Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #1a1a1a;
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #2a2a2a;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        button:hover {
+            background: #45a049;
+        }
+        
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        
+        .status.success {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .status.error {
+            background: #f44336;
+            color: white;
+        }
+        
+        .status.info {
+            background: #2196F3;
+            color: white;
+        }
+        
+        .data-display {
+            background: #444;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            margin: 10px 0;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>SF6 Overlay API Test</h1>
+        
+        <div>
+            <button onclick="testGet()">Test GET API</button>
+            <button onclick="testPost()">Test POST API</button>
+            <button onclick="testRefresh()">Test Refresh</button>
+            <button onclick="forceRefresh()">Force OBS Refresh</button>
+        </div>
+        
+        <div id="status" class="status info">Ready</div>
+        
+        <h3>Response:</h3>
+        <div id="dataDisplay" class="data-display">No data</div>
+        
+        <h3>Environment Info:</h3>
+        <div id="envInfo" class="data-display">
+            User Agent: <span id="userAgent"></span><br>
+            URL: <span id="currentUrl"></span><br>
+            Is OBS: <span id="isOBS"></span><br>
+            Timestamp: <span id="timestamp"></span>
+        </div>
+    </div>
+
+    <script>
+        // Update environment info
+        function updateEnvInfo() {
+            document.getElementById('userAgent').textContent = navigator.userAgent;
+            document.getElementById('currentUrl').textContent = window.location.href;
+            document.getElementById('isOBS').textContent = /OBS|Headless/.test(navigator.userAgent) ? 'YES' : 'NO';
+            document.getElementById('timestamp').textContent = new Date().toISOString();
+        }
+        
+        // Test GET API
+        async function testGet() {
+            const status = document.getElementById('status');
+            const display = document.getElementById('dataDisplay');
+            
+            status.textContent = 'Testing GET API...';
+            status.className = 'status info';
+            
+            try {
+                const response = await fetch('/api/match-data', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                status.textContent = `GET Status: ${response.status}`;
+                status.className = response.ok ? 'status success' : 'status error';
+                
+                const data = await response.text();
+                display.textContent = `Status: ${response.status}\nHeaders: ${JSON.stringify(Object.fromEntries(response.headers.entries()), null, 2)}\n\nData:\n${data}`;
+                
+            } catch (error) {
+                status.textContent = 'GET Error: ' + error.message;
+                status.className = 'status error';
+                display.textContent = 'Error: ' + error.message;
+            }
+        }
+        
+        // Test POST API
+        async function testPost() {
+            const status = document.getElementById('status');
+            const display = document.getElementById('dataDisplay');
+            
+            status.textContent = 'Testing POST API...';
+            status.className = 'status info';
+            
+            try {
+                const testData = {
+                    version: "1.0",
+                    currentMatch: {
+                        player1: {
+                            name: "Test Player 1",
+                            score: Math.floor(Math.random() * 10),
+                            character: "Ryu",
+                            team: "Team A"
+                        },
+                        player2: {
+                            name: "Test Player 2",
+                            score: Math.floor(Math.random() * 10),
+                            character: "Ken",
+                            team: "Team B"
+                        },
+                        round: {
+                            name: "Test Round",
+                            match: "Game 1",
+                            currentGame: 1,
+                            bestOf: 3
+                        },
+                        tournament: {
+                            name: "Test Tournament",
+                            event: "Test Event",
+                            date: new Date().toISOString().split('T')[0]
+                        },
+                        timestamp: new Date().toISOString()
+                    }
+                };
+                
+                const response = await fetch('/api/match-data', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(testData)
+                });
+                
+                status.textContent = `POST Status: ${response.status}`;
+                status.className = response.ok ? 'status success' : 'status error';
+                
+                const data = await response.text();
+                display.textContent = `Status: ${response.status}\nHeaders: ${JSON.stringify(Object.fromEntries(response.headers.entries()), null, 2)}\n\nData:\n${data}`;
+                
+            } catch (error) {
+                status.textContent = 'POST Error: ' + error.message;
+                status.className = 'status error';
+                display.textContent = 'Error: ' + error.message;
+            }
+        }
+        
+        // Test refresh with cache busting
+        async function testRefresh() {
+            const status = document.getElementById('status');
+            const display = document.getElementById('dataDisplay');
+            
+            status.textContent = 'Testing refresh with cache busting...';
+            status.className = 'status info';
+            
+            try {
+                const url = new URL('/api/match-data', window.location.origin);
+                url.searchParams.set('_t', Date.now());
+                
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                status.textContent = `Refresh Status: ${response.status}`;
+                status.className = response.ok ? 'status success' : 'status error';
+                
+                const data = await response.text();
+                display.textContent = `Status: ${response.status}\nURL: ${url.toString()}\nHeaders: ${JSON.stringify(Object.fromEntries(response.headers.entries()), null, 2)}\n\nData:\n${data}`;
+                
+            } catch (error) {
+                status.textContent = 'Refresh Error: ' + error.message;
+                status.className = 'status error';
+                display.textContent = 'Error: ' + error.message;
+            }
+        }
+        
+        // Force OBS refresh
+        function forceRefresh() {
+            const status = document.getElementById('status');
+            status.textContent = 'Forcing OBS refresh...';
+            status.className = 'status info';
+            
+            // Add cache-busting parameter to force refresh
+            const currentUrl = new URL(window.location.href);
+            currentUrl.searchParams.set('_t', Date.now());
+            
+            setTimeout(() => {
+                window.location.href = currentUrl.toString();
+            }, 500);
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            updateEnvInfo();
+            testGet(); // Test GET on page load
+        });
+    </script>
+</body>
+</html>

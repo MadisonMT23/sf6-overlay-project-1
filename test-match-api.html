@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Match Data API Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Match Data API Test</h1>
+        
+        <div class="test-section">
+            <h3>Test Load Match Data</h3>
+            <button onclick="testLoad()">Load Match Data</button>
+            <div id="loadResult" class="result"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>Test Save Match Data</h3>
+            <button onclick="testSave()">Save Sample Match Data</button>
+            <div id="saveResult" class="result"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>Current Match Data</h3>
+            <div id="currentData" class="result">Click "Load Match Data" to see current data</div>
+        </div>
+    </div>
+
+    <script>
+        async function testLoad() {
+            const resultDiv = document.getElementById('loadResult');
+            const currentDataDiv = document.getElementById('currentData');
+            
+            try {
+                resultDiv.textContent = 'Loading...';
+                resultDiv.className = 'result';
+                
+                const response = await fetch('/api/match-data', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                resultDiv.textContent = '✅ Load successful!';
+                resultDiv.className = 'result success';
+                
+                currentDataDiv.textContent = JSON.stringify(data, null, 2);
+                
+            } catch (error) {
+                resultDiv.textContent = `❌ Error: ${error.message}`;
+                resultDiv.className = 'result error';
+                console.error('Load error:', error);
+            }
+        }
+        
+        async function testSave() {
+            const resultDiv = document.getElementById('saveResult');
+            
+            try {
+                resultDiv.textContent = 'Saving...';
+                resultDiv.className = 'result';
+                
+                const sampleData = {
+                    version: "1.0",
+                    currentMatch: {
+                        player1: {
+                            name: "Test Player 1",
+                            score: 2,
+                            character: "Ryu",
+                            team: "Team Alpha"
+                        },
+                        player2: {
+                            name: "Test Player 2",
+                            score: 1,
+                            character: "Ken",
+                            team: "Team Beta"
+                        },
+                        round: {
+                            name: "Grand Finals",
+                            match: "Game 3",
+                            currentGame: 3,
+                            bestOf: 5
+                        },
+                        tournament: {
+                            name: "Test Tournament",
+                            event: "Test Event",
+                            date: new Date().toISOString().split('T')[0]
+                        },
+                        timestamp: new Date().toISOString()
+                    },
+                    matchHistory: [],
+                    presetRounds: ["Winners Finals", "Losers Finals", "Grand Finals"],
+                    presetMatches: ["Game 1", "Game 2", "Game 3", "Game 4", "Game 5"]
+                };
+                
+                const response = await fetch('/api/match-data', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(sampleData)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                
+                resultDiv.textContent = `✅ Save successful! ${result.message}`;
+                resultDiv.className = 'result success';
+                
+            } catch (error) {
+                resultDiv.textContent = `❌ Error: ${error.message}`;
+                resultDiv.className = 'result error';
+                console.error('Save error:', error);
+            }
+        }
+    </script>
+</body>
+</html>

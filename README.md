@@ -17,6 +17,7 @@ A customizable overlay for Street Fighter 6 tournaments featuring player names, 
 - **Quick Actions**: Reset scores, next game, swap players, reset match
 - **Score Controls**: Increment/decrement buttons for easy score management
 - **Match Information**: Display current game number and match text
+- **Match Data Management**: Save and load match data as JSON files for tournament organization
 
 ## Installation
 
@@ -77,6 +78,64 @@ npx playwright test --project=chromium
    - **Next Game**: Increment the game counter
    - **Swap Players**: Exchange player names and scores
    - **Reset Match**: Reset all match information
+   - **Save Match Data**: Export current match information as JSON file
+   - **Load Match Data**: Import match data from JSON file
+
+### Match Data Management
+The overlay supports persistent match data storage for tournament organization:
+
+**Save Match Data**: Saves current match information to the server including:
+- Player names and scores
+- Round and match information
+- Tournament details
+- Timestamp
+
+**Load Match Data**: Reloads match data from the server to restore:
+- Player names and scores
+- Round and match information
+- Tournament details
+
+**Automatic Loading**: Match data is automatically loaded when the page refreshes, ensuring the overlay always displays the most recent information.
+
+**OBS Browser Source Support**: Special features for OBS integration:
+- **Manual Refresh**: Click "🔄 Refresh Data" to reload match data from the server
+- **Auto Refresh**: Enable automatic data refresh every 5 seconds with "⏰ Auto Refresh"
+- **Force OBS Refresh**: Use "🔄 Force OBS Refresh" to bypass OBS browser source caching
+- **Cache-Busting Headers**: Server sends no-cache headers to prevent OBS from caching content
+- **Visual Feedback**: Status indicators show when data is loading, updated, or has errors
+
+**JSON Structure**:
+```json
+{
+  "version": "1.0",
+  "currentMatch": {
+    "player1": {
+      "name": "Player Name",
+      "score": 0,
+      "character": "",
+      "team": ""
+    },
+    "player2": {
+      "name": "Player Name",
+      "score": 0,
+      "character": "",
+      "team": ""
+    },
+    "round": {
+      "name": "Winners Finals",
+      "match": "Game 1",
+      "currentGame": 1,
+      "bestOf": 3
+    },
+    "tournament": {
+      "name": "",
+      "event": "",
+      "date": ""
+    },
+    "timestamp": ""
+  }
+}
+```
 
 ### Configuration Management
 - **Save**: Save your current overlay configuration
@@ -93,6 +152,36 @@ The overlay is optimized for OBS Browser Source:
 2. **URL**: Set the URL to `http://localhost:3000` (or your server URL)
 3. **Dimensions**: Set width and height as needed (e.g., 1920x1080)
 4. **Custom CSS**: The overlay includes OBS-specific optimizations
+
+### Setting Up in OBS Studio
+
+1. **Add Browser Source**:
+   - Source Type: Browser
+   - URL: `http://localhost:3000`
+   - Width: 1920, Height: 1080
+   - ✅ Shutdown source when not visible
+   - ✅ Refresh browser when scene becomes active
+
+2. **Test Data Loading**:
+   - Visit `http://localhost:3000/test-obs-refresh.html` to test OBS compatibility
+   - Use the test page to verify data saving/loading works in OBS
+
+### Troubleshooting OBS Issues
+
+**Problem**: Saved data not showing in OBS
+**Solutions**:
+1. Click "🔄 Refresh Data" in the match panel
+2. Enable "⏰ Auto Refresh" for automatic updates
+3. Use "🔄 Force OBS Refresh" to bypass caching
+4. Check OBS browser source settings (refresh when active)
+5. Restart the browser source in OBS
+
+**Problem**: OBS browser source not updating
+**Solutions**:
+1. Ensure "Refresh browser when scene becomes active" is enabled
+2. Try the "🔄 Force OBS Refresh" button
+3. Check server is running (`npm run serve`)
+4. Verify URL is correct in OBS browser source settings
 
 ## File Structure
 

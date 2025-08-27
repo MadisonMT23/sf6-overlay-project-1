@@ -104,6 +104,12 @@ class TestServer {
       urlPath = urlPath.substring(0, queryIndex);
     }
 
+    // Handle API endpoints for match data
+    if (urlPath === '/api/match-data') {
+      this.handleMatchDataAPI(req, res);
+      return;
+    }
+
     // Serve index.html for root path
     if (urlPath === '/') {
       urlPath = '/index.html';
@@ -193,36 +199,189 @@ class TestServer {
   }
 
   /**
-   * Set common HTTP headers
-   * @param {http.ServerResponse} res 
-   * @param {http.IncomingMessage} req 
+   * Set common headers for all responses
+   * @param {http.ServerResponse} res
+   * @param {http.IncomingMessage} req
    */
   setCommonHeaders(res, req) {
-    // CORS headers for cross-origin testing
+    // CORS headers
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-OBS-Browser-Source');
-
-    // OBS browser source simulation headers
-    if (req && req.headers && req.headers['x-obs-browser-source']) {
-      // Use CSP frame-ancestors instead of non-standard X-Frame-Options
-      res.setHeader('Content-Security-Policy', 'frame-ancestors *');
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-    }
-
-    // Cache control for development
-    if (process.env.NODE_ENV === 'development') {
-      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-      res.setHeader('Pragma', 'no-cache');
-      res.setHeader('Expires', '0');
-    } else {
-      // Enable caching for static assets in production-like testing
-      res.setHeader('Cache-Control', 'public, max-age=300'); // 5 minutes
-    }
-
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+    
+    // Cache-busting headers for OBS browser source
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+    res.setHeader('Last-Modified', new Date().toUTCString());
+    res.setHeader('ETag', `"${Date.now()}"`);
+    
     // Security headers
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('X-XSS-Protection', '1; mode=block');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  }
+
+  /**
+   * Handle match data API endpoints
+   * @param {http.IncomingMessage} req 
+   * @param {http.ServerResponse} res 
+   */
+  handleMatchDataAPI(req, res) {
+    const matchDataPath = path.join(this.projectRoot, 'match-data.json');
+    
+    switch (req.method) {
+      case 'GET':
+        // Load match data
+        this.loadMatchData(res, matchDataPath);
+        break;
+      case 'POST':
+        // Save match data
+        this.saveMatchData(req, res, matchDataPath);
+        break;
+      case 'OPTIONS':
+        // Handle preflight requests
+        this.setCommonHeaders(res, req);
+        res.statusCode = 200;
+        res.end();
+        break;
+      default:
+        this.sendError(res, 405, 'Method not allowed');
+    }
+  }
+
+  /**
+   * Load match data from file
+   * @param {http.ServerResponse} res 
+   * @param {string} filePath 
+   */
+  loadMatchData(res, filePath) {
+    fs.access(filePath, fs.constants.F_OK, (err) => {
+      if (err) {
+        // File doesn't exist, return default structure
+        const defaultData = {
+          version: "1.0",
+          currentMatch: {
+            player1: {
+              name: "Player 1",
+              score: 0,
+              character: "",
+              team: ""
+            },
+            player2: {
+              name: "Player 2",
+              score: 0,
+              character: "",
+              team: ""
+            },
+            round: {
+              name: "Winners Finals",
+              match: "Game 1",
+              currentGame: 1,
+              bestOf: 3
+            },
+            tournament: {
+              name: "",
+              event: "",
+              date: new Date().toISOString().split('T')[0]
+            },
+            timestamp: new Date().toISOString()
+          },
+          matchHistory: [],
+          presetRounds: [
+            "Winners Finals",
+            "Losers Finals",
+            "Grand Finals",
+            "Winners Semifinals",
+            "Losers Semifinals",
+            "Winners Quarterfinals",
+            "Losers Quarterfinals",
+            "Winners Round 1",
+            "Losers Round 1",
+            "Pools",
+            "Top 8",
+            "Top 16",
+            "Top 32",
+            "Finals",
+            "Semifinals",
+            "Quarterfinals"
+          ],
+          presetMatches: [
+            "Game 1",
+            "Game 2",
+            "Game 3",
+            "Game 4",
+            "Game 5"
+          ]
+        };
+        
+        this.setCommonHeaders(res, {});
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify(defaultData, null, 2));
+        return;
+      }
+
+      // Read and return the file
+      fs.readFile(filePath, 'utf8', (err, data) => {
+        if (err) {
+          this.sendError(res, 500, 'Error reading match data file');
+          return;
+        }
+
+        try {
+          const jsonData = JSON.parse(data);
+          this.setCommonHeaders(res, {});
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify(jsonData, null, 2));
+        } catch (parseErr) {
+          this.sendError(res, 500, 'Error parsing match data file');
+        }
+      });
+    });
+  }
+
+  /**
+   * Save match data to file
+   * @param {http.IncomingMessage} req 
+   * @param {http.ServerResponse} res 
+   * @param {string} filePath 
+   */
+  saveMatchData(req, res, filePath) {
+    let body = '';
+    
+    req.on('data', (chunk) => {
+      body += chunk.toString();
+    });
+    
+    req.on('end', () => {
+      try {
+        const matchData = JSON.parse(body);
+        
+        // Write to file
+        fs.writeFile(filePath, JSON.stringify(matchData, null, 2), 'utf8', (err) => {
+          if (err) {
+            console.error('Error saving match data:', err);
+            this.sendError(res, 500, 'Error saving match data');
+            return;
+          }
+          
+          this.setCommonHeaders(res, {});
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ success: true, message: 'Match data saved successfully' }));
+        });
+      } catch (parseErr) {
+        this.sendError(res, 400, 'Invalid JSON data');
+      }
+    });
+    
+    req.on('error', (err) => {
+      console.error('Error reading request body:', err);
+      this.sendError(res, 500, 'Error reading request data');
+    });
   }
 
   /**
