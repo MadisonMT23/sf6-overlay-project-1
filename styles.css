@@ -1204,6 +1204,47 @@ body.match-mode .match-panel.expanded {
     margin-right: 0;
 }
 
+/* Data status indicator */
+.data-status {
+    background: rgba(0, 0, 0, 0.8);
+    color: #00ff00;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    text-align: center;
+    margin-top: 8px;
+    border: 1px solid #00ff00;
+    transition: all 0.3s ease;
+}
+
+.data-status.loading {
+    color: #ffff00;
+    border-color: #ffff00;
+}
+
+.data-status.error {
+    color: #ff0000;
+    border-color: #ff0000;
+}
+
+.data-status.success {
+    color: #00ff00;
+    border-color: #00ff00;
+}
+
+/* Auto refresh button states */
+.match-action-btn.auto-refresh-active {
+    background: linear-gradient(135deg, #00ff00, #00cc00);
+    color: #000;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.7; }
+    100% { opacity: 1; }
+}
+
 /* Mode-specific styles */
 body.match-mode .control-panel {
     display: none !important;

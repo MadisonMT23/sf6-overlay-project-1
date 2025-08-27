@@ -1597,6 +1597,79 @@ class MatchManager {
                 this.resetMatch();
             });
         }
+
+        // Save match data button
+        const saveMatchDataBtn = document.getElementById('saveMatchData');
+        if (saveMatchDataBtn) {
+            saveMatchDataBtn.addEventListener('click', async () => {
+                saveMatchDataBtn.textContent = 'Saving...';
+                const success = await this.saveMatchData();
+                if (success) {
+                    saveMatchDataBtn.textContent = 'Saved!';
+                    setTimeout(() => {
+                        saveMatchDataBtn.textContent = 'Save Match Data';
+                    }, 2000);
+                } else {
+                    saveMatchDataBtn.textContent = 'Error!';
+                    setTimeout(() => {
+                        saveMatchDataBtn.textContent = 'Save Match Data';
+                    }, 2000);
+                }
+            });
+        }
+
+        // Load match data button
+        const loadMatchDataBtn = document.getElementById('loadMatchData');
+        if (loadMatchDataBtn) {
+            loadMatchDataBtn.addEventListener('click', async () => {
+                loadMatchDataBtn.textContent = 'Loading...';
+                const success = await this.loadMatchData();
+                if (success) {
+                    loadMatchDataBtn.textContent = 'Loaded!';
+                    setTimeout(() => {
+                        loadMatchDataBtn.textContent = 'Load Match Data';
+                    }, 2000);
+                } else {
+                    loadMatchDataBtn.textContent = 'Error!';
+                    setTimeout(() => {
+                        loadMatchDataBtn.textContent = 'Load Match Data';
+                    }, 2000);
+                }
+            });
+        }
+
+        // Refresh data button
+        const refreshDataBtn = document.getElementById('refreshData');
+        if (refreshDataBtn) {
+            refreshDataBtn.addEventListener('click', async () => {
+                await this.refreshData();
+            });
+        }
+
+        // Auto refresh button
+        const autoRefreshBtn = document.getElementById('autoRefresh');
+        if (autoRefreshBtn) {
+            autoRefreshBtn.addEventListener('click', () => {
+                this.toggleAutoRefresh();
+            });
+        }
+
+        // Force OBS refresh button
+        const forceOBSRefreshBtn = document.getElementById('forceOBSRefresh');
+        if (forceOBSRefreshBtn) {
+            forceOBSRefreshBtn.addEventListener('click', () => {
+                const statusElement = document.getElementById('dataStatus');
+                if (statusElement) {
+                    statusElement.textContent = 'Forcing OBS refresh...';
+                    statusElement.className = 'data-status loading';
+                }
+                
+                // Small delay to show the message
+                setTimeout(() => {
+                    this.forceOBSRefresh();
+                }, 500);
+            });
+        }
     }
     
     updateDisplay() {
@@ -1750,6 +1823,317 @@ class MatchManager {
         this.updateDisplay();
         const input = document.getElementById('matchTextInput');
         if (input) input.value = text;
+    }
+
+    // Save match data to server
+    async saveMatchData() {
+        try {
+            const matchData = {
+                version: "1.0",
+                currentMatch: {
+                    player1: {
+                        name: this.player1Name,
+                        score: this.player1Score,
+                        character: "",
+                        team: ""
+                    },
+                    player2: {
+                        name: this.player2Name,
+                        score: this.player2Score,
+                        character: "",
+                        team: ""
+                    },
+                    round: {
+                        name: this.roundText,
+                        match: this.matchText,
+                        currentGame: this.currentGame,
+                        bestOf: 3
+                    },
+                    tournament: {
+                        name: "",
+                        event: "",
+                        date: new Date().toISOString().split('T')[0]
+                    },
+                    timestamp: new Date().toISOString()
+                }
+            };
+
+            const response = await fetch('/api/match-data', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(matchData)
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const result = await response.json();
+            console.log('Match data saved successfully:', result.message);
+            return true;
+        } catch (error) {
+            console.error('Failed to save match data:', error);
+            return false;
+        }
+    }
+
+    // Load match data from server
+    async loadMatchData() {
+        try {
+            const response = await fetch('/api/match-data', {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const matchData = await response.json();
+            
+            if (matchData.currentMatch) {
+                const match = matchData.currentMatch;
+                
+                // Store previous values for change detection
+                const previousData = {
+                    player1Name: this.player1Name,
+                    player2Name: this.player2Name,
+                    player1Score: this.player1Score,
+                    player2Score: this.player2Score,
+                    roundText: this.roundText,
+                    matchText: this.matchText
+                };
+                
+                // Update player 1 data
+                if (match.player1) {
+                    this.player1Name = match.player1.name || 'Player 1';
+                    this.player1Score = match.player1.score || 0;
+                }
+                
+                // Update player 2 data
+                if (match.player2) {
+                    this.player2Name = match.player2.name || 'Player 2';
+                    this.player2Score = match.player2.score || 0;
+                }
+                
+                // Update round data
+                if (match.round) {
+                    this.roundText = match.round.name || 'Winners Finals';
+                    this.matchText = match.round.match || 'Game 1';
+                    this.currentGame = match.round.currentGame || 1;
+                }
+                
+                // Check if data has changed
+                const hasChanged = (
+                    previousData.player1Name !== this.player1Name ||
+                    previousData.player2Name !== this.player2Name ||
+                    previousData.player1Score !== this.player1Score ||
+                    previousData.player2Score !== this.player2Score ||
+                    previousData.roundText !== this.roundText ||
+                    previousData.matchText !== this.matchText
+                );
+                
+                // Update display and inputs
+                this.updateDisplay();
+                this.updateInputs();
+                
+                if (hasChanged) {
+                    console.log('Match data updated and display refreshed');
+                    
+                    // Show visual feedback for data changes
+                    const statusElement = document.getElementById('dataStatus');
+                    if (statusElement) {
+                        statusElement.textContent = 'Data updated';
+                        statusElement.className = 'data-status success';
+                        setTimeout(() => {
+                            statusElement.textContent = 'Ready';
+                            statusElement.className = 'data-status';
+                        }, 2000);
+                    }
+                } else {
+                    console.log('Match data loaded (no changes)');
+                }
+                
+                return true;
+            } else {
+                throw new Error('Invalid match data format');
+            }
+        } catch (error) {
+            console.error('Failed to load match data:', error);
+            return false;
+        }
+    }
+
+    // Load match data on initialization
+    async initializeMatchData() {
+        await this.loadMatchData();
+    }
+
+    // Refresh data with visual feedback
+    async refreshData() {
+        const statusElement = document.getElementById('dataStatus');
+        const refreshBtn = document.getElementById('refreshData');
+        
+        if (statusElement) {
+            statusElement.textContent = 'Refreshing...';
+            statusElement.className = 'data-status loading';
+        }
+        
+        if (refreshBtn) {
+            refreshBtn.textContent = '🔄 Refreshing...';
+        }
+        
+        try {
+            const success = await this.loadMatchData();
+            
+            if (success) {
+                if (statusElement) {
+                    statusElement.textContent = 'Data refreshed successfully';
+                    statusElement.className = 'data-status success';
+                    setTimeout(() => {
+                        statusElement.textContent = 'Ready';
+                        statusElement.className = 'data-status';
+                    }, 3000);
+                }
+                
+                if (refreshBtn) {
+                    refreshBtn.textContent = '✅ Refreshed!';
+                    setTimeout(() => {
+                        refreshBtn.textContent = '🔄 Refresh Data';
+                    }, 2000);
+                }
+                
+                console.log('Data refreshed successfully');
+            } else {
+                throw new Error('Failed to refresh data');
+            }
+        } catch (error) {
+            console.error('Failed to refresh data:', error);
+            
+            if (statusElement) {
+                statusElement.textContent = 'Refresh failed';
+                statusElement.className = 'data-status error';
+                setTimeout(() => {
+                    statusElement.textContent = 'Ready';
+                    statusElement.className = 'data-status';
+                }, 3000);
+            }
+            
+            if (refreshBtn) {
+                refreshBtn.textContent = '❌ Error!';
+                setTimeout(() => {
+                    refreshBtn.textContent = '🔄 Refresh Data';
+                }, 2000);
+            }
+        }
+    }
+
+    // Auto refresh functionality
+    toggleAutoRefresh() {
+        const autoRefreshBtn = document.getElementById('autoRefresh');
+        const statusElement = document.getElementById('dataStatus');
+        
+        if (this.autoRefreshInterval) {
+            // Stop auto refresh
+            clearInterval(this.autoRefreshInterval);
+            this.autoRefreshInterval = null;
+            
+            if (autoRefreshBtn) {
+                autoRefreshBtn.textContent = '⏰ Auto Refresh';
+                autoRefreshBtn.classList.remove('auto-refresh-active');
+            }
+            
+            if (statusElement) {
+                statusElement.textContent = 'Auto refresh stopped';
+                statusElement.className = 'data-status';
+                setTimeout(() => {
+                    statusElement.textContent = 'Ready';
+                }, 2000);
+            }
+            
+            console.log('Auto refresh stopped');
+        } else {
+            // Start auto refresh
+            this.autoRefreshInterval = setInterval(async () => {
+                await this.refreshData();
+            }, 5000); // Refresh every 5 seconds
+            
+            if (autoRefreshBtn) {
+                autoRefreshBtn.textContent = '⏹️ Stop Auto Refresh';
+                autoRefreshBtn.classList.add('auto-refresh-active');
+            }
+            
+            if (statusElement) {
+                statusElement.textContent = 'Auto refresh active (5s)';
+                statusElement.className = 'data-status success';
+            }
+            
+            console.log('Auto refresh started (5 second intervals)');
+        }
+    }
+
+    // Force OBS browser source refresh
+    forceOBSRefresh() {
+        // Check if we're in OBS browser source
+        const isOBS = /OBS|Headless/.test(navigator.userAgent);
+        
+        if (isOBS) {
+            // Add cache-busting parameter to force refresh
+            const currentUrl = new URL(window.location.href);
+            currentUrl.searchParams.set('_t', Date.now());
+            
+            // Try to reload the page with cache-busting
+            try {
+                window.location.href = currentUrl.toString();
+            } catch (error) {
+                console.log('Could not force OBS refresh, falling back to normal refresh');
+                window.location.reload(true);
+            }
+        } else {
+            // For regular browsers, just reload
+            window.location.reload(true);
+        }
+    }
+
+    // Update all input fields with current values
+    updateInputs() {
+        const player1NameInput = document.getElementById('player1NameInput');
+        const player2NameInput = document.getElementById('player2NameInput');
+        const player1ScoreInput = document.getElementById('player1ScoreInput');
+        const player2ScoreInput = document.getElementById('player2ScoreInput');
+        const roundTextInput = document.getElementById('roundTextInput');
+        const matchTextInput = document.getElementById('matchTextInput');
+
+        if (player1NameInput) player1NameInput.value = this.player1Name;
+        if (player2NameInput) player2NameInput.value = this.player2Name;
+        if (player1ScoreInput) player1ScoreInput.value = this.player1Score;
+        if (player2ScoreInput) player2ScoreInput.value = this.player2Score;
+        if (roundTextInput) roundTextInput.value = this.roundText;
+        if (matchTextInput) matchTextInput.value = this.matchText;
+    }
+
+    // Get current match data as object
+    getMatchData() {
+        return {
+            player1: {
+                name: this.player1Name,
+                score: this.player1Score
+            },
+            player2: {
+                name: this.player2Name,
+                score: this.player2Score
+            },
+            round: {
+                name: this.roundText,
+                match: this.matchText,
+                currentGame: this.currentGame
+            },
+            timestamp: new Date().toISOString()
+        };
     }
 }
 
@@ -2157,8 +2541,30 @@ document.addEventListener('DOMContentLoaded', () => {
     window.modeManager = new ModeManager();
     window.matchManager = new MatchManager();
     
+    // Load match data on initialization
+    window.matchManager.initializeMatchData().then(() => {
+        console.log('Match data loaded on page initialization');
+    }).catch((error) => {
+        console.error('Failed to load match data on initialization:', error);
+    });
+    
     // Add keyboard shortcuts with browser conflict guards
     document.addEventListener('keydown', (e) => {
+        // Check if any input field in match controls is focused - if so, disable shortcuts
+        const activeElement = document.activeElement;
+        const isInputFocused = activeElement && (
+            activeElement.tagName === 'INPUT' || 
+            activeElement.tagName === 'TEXTAREA' || 
+            activeElement.tagName === 'SELECT' ||
+            activeElement.contentEditable === 'true' ||
+            activeElement.closest('.match-controls') !== null
+        );
+        
+        // If an input field is focused, don't handle shortcuts
+        if (isInputFocused) {
+            return;
+        }
+        
         // Check if we're in OBS, headless browser, or dev mode
         const isOBS = /OBS|Headless/.test(navigator.userAgent);
         const isDev = window.__DEV__ || window.location.search.includes('dev=1');
