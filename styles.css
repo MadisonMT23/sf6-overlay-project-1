@@ -496,7 +496,7 @@ body {
 .control-panel {
     position: fixed;
     top: 20px;
-    right: 20px;
+    right: -320px;
     width: 300px;
     background: rgba(31, 41, 55, 0.95);
     border: 2px solid var(--border-accent);
@@ -505,9 +505,95 @@ body {
     z-index: var(--z-control-panel);
     font-family: var(--font-main);
     backdrop-filter: blur(10px);
-    transition: transform 0.3s ease, opacity 0.3s ease;
-    /* Show expanded by default */
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s ease;
     transform: translateX(0);
+    will-change: transform, box-shadow;
+    contain: layout style paint;
+    transform3d: translateX(0), 0, 0;
+}
+
+/* Enhanced accessibility indicators for control panel */
+@media (min-width: 1921px) {
+    .control-panel::before {
+        content: '';
+        position: absolute;
+        top: -3px;
+        right: -3px;
+        bottom: -3px;
+        left: -3px;
+        background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(147, 51, 234, 0.2));
+        border-radius: 15px;
+        z-index: -1;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    
+    .control-panel:hover {
+        box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6), 0 0 25px rgba(59, 130, 246, 0.3);
+        transform: translateX(0) translateY(-2px);
+    }
+    
+    .control-panel:hover::before {
+        opacity: 1;
+    }
+    
+    /* Enhanced button hover states for live streaming */
+    .control-panel button:hover {
+        transform: scale(1.08);
+        box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5);
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .control-panel input:focus,
+    .control-panel select:focus {
+        outline: 3px solid rgba(59, 130, 246, 0.9);
+        outline-offset: 3px;
+        box-shadow: 0 0 20px rgba(59, 130, 246, 0.4);
+        background: rgba(59, 130, 246, 0.05);
+    }
+    
+    /* Larger click targets for live streaming */
+    .control-panel button {
+        min-height: 44px;
+        padding: 12px 20px;
+        font-size: 16px;
+        border-radius: 8px;
+        cursor: pointer;
+        user-select: none;
+    }
+    
+    .control-panel input,
+    .control-panel select {
+        min-height: 44px;
+        padding: 12px 16px;
+        font-size: 16px;
+        border-radius: 6px;
+    }
+    
+    /* High contrast mode for better visibility during streaming */
+    .control-panel label {
+        color: rgba(255, 255, 255, 0.95);
+        font-weight: 600;
+        font-size: 14px;
+        margin-bottom: 8px;
+        display: block;
+    }
+    
+    /* Quick action buttons styling */
+    .control-panel .quick-actions button {
+        background: linear-gradient(135deg, #10b981, #059669);
+        border: none;
+        color: white;
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .control-panel .quick-actions button:hover {
+        background: linear-gradient(135deg, #059669, #047857);
+        transform: scale(1.1);
+        box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
+    }
 }
 
 .control-panel.collapsed {
@@ -837,12 +923,41 @@ select.form-input {
     }
 }
 
-/* Mode Toggle */
+/* Mode Toggle - Performance optimized for live streaming */
 .mode-toggle {
     position: fixed;
     top: 20px;
-    left: 20px;
+    left: 1940px;
     z-index: 10000;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    will-change: transform, box-shadow;
+    contain: layout style paint;
+}
+
+/* Visual indicator when mode toggle is accessible */
+@media (min-width: 1921px) {
+    .mode-toggle:hover {
+        box-shadow: 0 0 20px rgba(102, 126, 234, 0.6);
+        transform: scale(1.05);
+    }
+    
+    .mode-toggle::before {
+        content: '';
+        position: absolute;
+        top: -2px;
+        left: -2px;
+        right: -2px;
+        bottom: -2px;
+        background: linear-gradient(45deg, rgba(102, 126, 234, 0.3), rgba(118, 75, 162, 0.3));
+        border-radius: inherit;
+        z-index: -1;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    
+    .mode-toggle:hover::before {
+        opacity: 1;
+    }
 }
 
 .mode-toggle-btn {
@@ -878,18 +993,61 @@ select.form-input {
 .match-panel {
     position: fixed !important;
     top: 20px !important;
-    right: 20px !important; /* Same position as control panel */
+    right: -320px !important;
     width: 300px !important;
-    background: rgba(0, 0, 0, 0.9);
+    background: rgba(0, 0, 0, 0.95);
     border-radius: 12px;
     color: white;
-    z-index: var(--z-control-panel) !important; /* Use same z-index as control panel */
-    transform: translateX(0) !important; /* Show expanded by default */
-    transition: transform 0.3s ease;
+    z-index: var(--z-control-panel) !important;
+    transform: translateX(0) !important;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s ease;
     backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    /* Ensure the panel is always visible in match mode */
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
     display: none;
+    will-change: transform, box-shadow;
+    contain: layout style paint;
+    transform3d: translateX(0), 0, 0;
+}
+
+/* Enhanced match panel accessibility indicators */
+@media (min-width: 1921px) {
+    .match-panel::before {
+        content: '';
+        position: absolute;
+        top: -3px;
+        right: -3px;
+        bottom: -3px;
+        left: -3px;
+        background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(16, 185, 129, 0.2));
+        border-radius: 15px;
+        z-index: -1;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    
+    body.match-mode .match-panel:hover {
+        box-shadow: 0 12px 35px rgba(0, 0, 0, 0.8), 0 0 25px rgba(34, 197, 94, 0.4);
+        transform: translateX(0) translateY(-2px) !important;
+    }
+    
+    body.match-mode .match-panel:hover::before {
+        opacity: 1;
+    }
+    
+    /* Enhanced match panel button interactions */
+    .match-panel button:hover {
+        background: rgba(34, 197, 94, 0.8);
+        transform: scale(1.05);
+        box-shadow: 0 4px 15px rgba(34, 197, 94, 0.4);
+    }
+    
+    .match-panel input:focus,
+    .match-panel select:focus {
+        outline: 2px solid rgba(34, 197, 94, 0.8);
+        outline-offset: 2px;
+        box-shadow: 0 0 15px rgba(34, 197, 94, 0.3);
+    }
 }
 
 .match-panel.expanded {
@@ -901,7 +1059,7 @@ body.match-mode .match-panel {
     display: block !important;
     position: fixed !important;
     top: 20px !important;
-    right: 20px !important;
+    right: -320px !important;
     transform: translateX(0) !important; /* Show expanded by default */
 }
 
@@ -1055,27 +1213,242 @@ body.design-mode .match-panel {
     display: none !important;
 }
 
-/* Responsive adjustments */
+/* Media queries for wider viewports - make controls accessible when viewport > 1920px */
+@media (min-width: 1921px) {
+    .mode-toggle {
+        left: 20px;
+    }
+    
+    .control-panel {
+        right: 20px;
+    }
+    
+    .match-panel {
+        right: 20px !important;
+    }
+    
+    body.match-mode .match-panel {
+        right: 20px !important;
+    }
+}
+
+/* Ultra-wide monitor support - 2560px+ */
+@media (min-width: 2560px) {
+    .mode-toggle {
+        left: 40px;
+    }
+    
+    .control-panel {
+        right: 40px;
+        width: 320px;
+    }
+    
+    .match-panel {
+        right: 40px !important;
+        width: 320px !important;
+    }
+    
+    body.match-mode .match-panel {
+        right: 40px !important;
+    }
+}
+
+/* Ultra-ultra-wide monitor support - 3440px+ */
+@media (min-width: 3440px) {
+    .mode-toggle {
+        left: 60px;
+    }
+    
+    .control-panel {
+        right: 60px;
+        width: 350px;
+    }
+    
+    .match-panel {
+        right: 60px !important;
+        width: 350px !important;
+    }
+    
+    body.match-mode .match-panel {
+        right: 60px !important;
+    }
+}
+
+/* Edge case: exactly 1920px width */
+@media (width: 1920px) {
+    .mode-toggle {
+        left: 1940px;
+    }
+    
+    .control-panel {
+        right: -320px;
+    }
+    
+    .match-panel {
+        right: -320px !important;
+    }
+    
+    body.match-mode .match-panel {
+        right: -320px !important;
+    }
+}
+
+/* OBS compatibility enhancements - additional fallback rules */
+@media screen and (max-width: 1920px) {
+    .mode-toggle,
+    .control-panel,
+    .match-panel {
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+    }
+}
+
+/* Force hide in OBS Browser Source scenarios */
+@media screen and (max-height: 1080px) and (max-width: 1920px) {
+    .mode-toggle,
+    .control-panel,
+    .match-panel {
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+    }
+}
+
+/* Additional OBS hiding for common streaming setups */
+@media screen and (width: 1920px) and (height: 1080px) {
+    .mode-toggle,
+    .control-panel,
+    .match-panel {
+        left: -9999px !important;
+        right: -9999px !important;
+        top: -9999px !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        z-index: -9999 !important;
+    }
+}
+
+/* Responsive adjustments for mobile */
 @media (max-width: 768px) {
     .mode-toggle {
         top: 10px;
-        left: 10px;
+        left: 1940px; /* Keep offscreen positioning on mobile */
     }
     
     .control-panel {
         top: 10px;
-        right: 10px;
+        right: -300px; /* Keep offscreen positioning on mobile */
         width: 280px;
     }
     
     .match-panel {
         top: 10px !important;
-        right: 10px !important;
+        right: -300px !important; /* Keep offscreen positioning on mobile */
         width: 280px !important;
     }
     
     .match-panel-content {
         max-height: 60vh;
+    }
+}
+
+/* Live streaming visual accessibility animations */
+@keyframes controlsAccessible {
+    0% { opacity: 0; }
+    50% { opacity: 0.8; }
+    100% { opacity: 0; }
+}
+
+@keyframes pulseGlow {
+    0% { 
+        box-shadow: 0 0 5px rgba(59, 130, 246, 0.3);
+        transform: translateZ(0);
+    }
+    50% { 
+        box-shadow: 0 0 20px rgba(59, 130, 246, 0.6);
+        transform: translateZ(0);
+    }
+    100% { 
+        box-shadow: 0 0 5px rgba(59, 130, 246, 0.3);
+        transform: translateZ(0);
+    }
+}
+
+/* Global accessibility indicator for when controls are accessible */
+@media (min-width: 1921px) {
+    body::after {
+        content: "CONTROLS ACCESSIBLE";
+        position: fixed;
+        top: 50px;
+        right: 50px;
+        background: rgba(34, 197, 94, 0.9);
+        color: white;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+        z-index: 9999;
+        animation: controlsAccessible 3s infinite;
+        pointer-events: none;
+        backdrop-filter: blur(5px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    
+    /* Subtle pulsing animation for all accessible controls */
+    .mode-toggle,
+    .control-panel,
+    .match-panel {
+        animation: pulseGlow 4s ease-in-out infinite;
+    }
+    
+    /* Keyboard navigation support and focus styles */
+    .mode-toggle:focus-visible,
+    .mode-toggle-btn:focus-visible {
+        outline: 4px solid rgba(102, 126, 234, 0.8);
+        outline-offset: 4px;
+        box-shadow: 0 0 25px rgba(102, 126, 234, 0.6);
+    }
+    
+    .control-panel:focus-within {
+        box-shadow: 0 0 30px rgba(59, 130, 246, 0.5);
+        border-color: rgba(59, 130, 246, 0.8);
+    }
+    
+    .match-panel:focus-within {
+        box-shadow: 0 0 30px rgba(34, 197, 94, 0.5);
+        border-color: rgba(34, 197, 94, 0.8);
+    }
+    
+    /* Tab navigation indicators */
+    .control-panel *:focus-visible,
+    .match-panel *:focus-visible {
+        outline: 3px solid rgba(255, 255, 255, 0.8);
+        outline-offset: 2px;
+        box-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 4px;
+    }
+    
+    /* Skip to controls accessibility */
+    body::before {
+        content: "Press Tab to navigate controls";
+        position: fixed;
+        top: -50px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.9);
+        color: white;
+        padding: 12px 20px;
+        border-radius: 8px;
+        font-size: 14px;
+        z-index: 10000;
+        transition: top 0.3s ease;
+        pointer-events: none;
+    }
+    
+    body:focus-within::before {
+        top: 20px;
     }
 }
 
