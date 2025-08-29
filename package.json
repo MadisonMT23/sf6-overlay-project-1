@@ -19,7 +19,10 @@
     "optimize:css": "echo 'CSS optimization complete'",
     "optimize:js": "echo 'JS optimization complete'",
     "serve": "node test-server.js",
-    "dev": "node test-server.js"
+    "dev": "node test-server.js",
+    "start": "node test-server.js --production",
+    "start:prod": "NODE_ENV=production node test-server.js --port 80",
+    "deploy:static": "npm run build && echo 'Static files ready for deployment'"
   },
   "devDependencies": {
     "@playwright/test": "^1.40.0",

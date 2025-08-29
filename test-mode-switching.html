@@ -98,6 +98,19 @@
     </div>
 
     <div class="test-section">
+        <h2>Preview Mode Integration Test</h2>
+        <p>Test that mode switching properly handles preview state:</p>
+        <ol>
+            <li>Enable preview mode in Design Mode</li>
+            <li>Switch to Match Mode (preview should be disabled)</li>
+            <li>Switch back to Design Mode</li>
+            <li>Verify preview mode is off and can be re-enabled</li>
+        </ol>
+        <button onclick="testPreviewModeIntegration()">Run Preview Integration Test</button>
+        <div id="previewIntegrationResults" class="status info" style="display:none;"></div>
+    </div>
+
+    <div class="test-section">
         <h2>Changes Made</h2>
         <div class="panel-info">
             <strong>JavaScript Fix:</strong> Updated ModeManager.setMode() to properly show/hide panels based on mode<br>
@@ -107,5 +120,77 @@
             <strong>CSS Rules:</strong> body.design-mode .match-panel { display: none !important; }
         </div>
     </div>
+
+<script>
+// Helper function to wait for managers to be available
+async function waitForManagers(timeout = 1000) {
+    const startTime = Date.now();
+    while (Date.now() - startTime < timeout) {
+        if (window.previewManager && window.modeManager) {
+            return true;
+        }
+        await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    throw new Error('Managers not available within timeout');
+}
+
+async function testPreviewModeIntegration() {
+    const iframe = document.querySelector('iframe');
+    const results = [];
+    
+    try {
+        // Note: This test requires the iframe to be same-origin
+        const iframeWindow = iframe.contentWindow;
+        
+        // Wait for managers to be available in iframe
+        await new Promise((resolve, reject) => {
+            const startTime = Date.now();
+            const checkManagers = () => {
+                if (iframeWindow.previewManager && iframeWindow.modeManager) {
+                    resolve();
+                } else if (Date.now() - startTime > 1000) {
+                    reject(new Error('Managers not available in iframe within timeout'));
+                } else {
+                    setTimeout(checkManagers, 10);
+                }
+            };
+            checkManagers();
+        });
+        
+        if (iframeWindow.previewManager && iframeWindow.modeManager) {
+            // Test sequence
+            results.push('✓ Managers available in iframe');
+            
+            // Enable preview mode
+            iframeWindow.previewManager.enablePreview();
+            results.push('✓ Preview mode enabled');
+            
+            // Switch to match mode
+            iframeWindow.modeManager.setMode('match');
+            
+            // Check if preview mode was disabled
+            if (!iframeWindow.previewManager.isActive()) {
+                results.push('✓ Preview mode disabled when switching to match mode');
+            } else {
+                results.push('✗ Preview mode still active in match mode');
+            }
+            
+            // Switch back to design mode
+            iframeWindow.modeManager.setMode('design');
+            results.push('✓ Switched back to design mode');
+            
+        } else {
+            results.push('✗ Required managers not available in iframe');
+        }
+    } catch (error) {
+        results.push('✗ Cross-origin iframe access blocked: ' + error.message);
+        results.push('ℹ️ Test manually in the iframe above');
+    }
+    
+    const resultsDiv = document.getElementById('previewIntegrationResults');
+    resultsDiv.innerHTML = results.join('<br>');
+    resultsDiv.style.display = 'block';
+}
+</script>
 </body>
 </html>

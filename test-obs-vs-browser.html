@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OBS vs Browser Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #1a1a1a;
+            color: #fff;
+        }
+        .test-section {
+            background: #2a2a2a;
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #444;
+        }
+        .test-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+        .test-item {
+            margin: 10px 0;
+            padding: 10px;
+            background: #333;
+            border-radius: 4px;
+        }
+        .button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .button:hover {
+            background: #5a67d8;
+        }
+        .comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .comparison-box {
+            background: #333;
+            padding: 15px;
+            border-radius: 4px;
+            border: 1px solid #555;
+        }
+        .comparison-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #667eea;
+        }
+        pre {
+            background: #1a1a1a;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+        .status-ok { border-left: 4px solid #10b981; }
+        .status-warning { border-left: 4px solid #f59e0b; }
+        .status-error { border-left: 4px solid #ef4444; }
+        .status-info { border-left: 4px solid #3b82f6; }
+    </style>
+</head>
+<body>
+    <h1>🔍 OBS vs Browser Comparison Test</h1>
+    
+    <div class="test-section">
+        <div class="test-title">Environment Detection</div>
+        <div id="envInfo" class="test-item status-info">
+            <strong>User Agent:</strong> <span id="userAgent"></span><br>
+            <strong>Is OBS:</strong> <span id="isOBS"></span><br>
+            <strong>Viewport:</strong> <span id="viewport"></span><br>
+            <strong>URL:</strong> <span id="currentUrl"></span>
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <div class="test-title">Configuration Test</div>
+        <div class="comparison">
+            <div class="comparison-box">
+                <div class="comparison-title">Browser Configuration</div>
+                <div id="browserConfig" class="test-item status-info">
+                    <strong>localStorage Available:</strong> <span id="browserLocalStorage"></span><br>
+                    <strong>Saved Config:</strong> <span id="browserSavedConfig"></span><br>
+                    <strong>Config Version:</strong> <span id="browserConfigVersion"></span>
+                </div>
+            </div>
+            <div class="comparison-box">
+                <div class="comparison-title">OBS Configuration</div>
+                <div id="obsConfig" class="test-item status-info">
+                    <strong>localStorage Available:</strong> <span id="obsLocalStorage"></span><br>
+                    <strong>Saved Config:</strong> <span id="obsSavedConfig"></span><br>
+                    <strong>Config Version:</strong> <span id="obsConfigVersion"></span>
+                </div>
+            </div>
+        </div>
+        <button class="button" onclick="testConfiguration()">Test Configuration</button>
+        <button class="button" onclick="clearConfiguration()">Clear Configuration</button>
+        <button class="button" onclick="exportConfiguration()">Export Configuration</button>
+    </div>
+    
+    <div class="test-section">
+        <div class="test-title">CSS Loading Test</div>
+        <div class="comparison">
+            <div class="comparison-box">
+                <div class="comparison-title">Browser CSS</div>
+                <div id="browserCSS" class="test-item status-info">
+                    <strong>styles.css:</strong> <span id="browserStyles"></span><br>
+                    <strong>test-styles.css:</strong> <span id="browserTestStyles"></span><br>
+                    <strong>CSS Variables:</strong> <span id="browserCSSVars"></span>
+                </div>
+            </div>
+            <div class="comparison-box">
+                <div class="comparison-title">OBS CSS</div>
+                <div id="obsCSS" class="test-item status-info">
+                    <strong>styles.css:</strong> <span id="obsStyles"></span><br>
+                    <strong>test-styles.css:</strong> <span id="obsTestStyles"></span><br>
+                    <strong>CSS Variables:</strong> <span id="obsCSSVars"></span>
+                </div>
+            </div>
+        </div>
+        <button class="button" onclick="testCSS()">Test CSS Loading</button>
+    </div>
+    
+    <div class="test-section">
+        <div class="test-title">Element Positions Test</div>
+        <div class="comparison">
+            <div class="comparison-box">
+                <div class="comparison-title">Browser Elements</div>
+                <div id="browserElements" class="test-item status-info">
+                    <strong>Player 1:</strong> <span id="browserPlayer1"></span><br>
+                    <strong>Player 2:</strong> <span id="browserPlayer2"></span><br>
+                    <strong>Round:</strong> <span id="browserRound"></span>
+                </div>
+            </div>
+            <div class="comparison-box">
+                <div class="comparison-title">OBS Elements</div>
+                <div id="obsElements" class="test-item status-info">
+                    <strong>Player 1:</strong> <span id="obsPlayer1"></span><br>
+                    <strong>Player 2:</strong> <span id="obsPlayer2"></span><br>
+                    <strong>Round:</strong> <span id="obsRound"></span>
+                </div>
+            </div>
+        </div>
+        <button class="button" onclick="testElements()">Test Element Positions</button>
+    </div>
+    
+    <div class="test-section">
+        <div class="test-title">Quick Actions</div>
+        <button class="button" onclick="forceRefresh()">Force Refresh</button>
+        <button class="button" onclick="addCacheBuster()">Add Cache Buster</button>
+        <button class="button" onclick="testLocalStorage()">Test localStorage</button>
+        <button class="button" onclick="checkMediaQueries()">Check Media Queries</button>
+        <button class="button" onclick="openDiagnostic()">Open Full Diagnostic</button>
+    </div>
+    
+    <div class="test-section">
+        <div class="test-title">Log Output</div>
+        <div id="logOutput" style="background: #1a1a1a; padding: 10px; border-radius: 4px; max-height: 200px; overflow-y: auto; font-family: monospace; font-size: 12px;">
+            <div>Test tool initialized...</div>
+        </div>
+        <button class="button" onclick="clearLog()">Clear Log</button>
+    </div>
+
+    <script>
+        function log(message) {
+            const logOutput = document.getElementById('logOutput');
+            const timestamp = new Date().toLocaleTimeString();
+            logOutput.innerHTML += `<div>[${timestamp}] ${message}</div>`;
+            logOutput.scrollTop = logOutput.scrollHeight;
+        }
+        
+        function checkEnvironment() {
+            const userAgent = navigator.userAgent;
+            const isOBS = /OBS|Headless/.test(userAgent);
+            const viewport = `${window.innerWidth}x${window.innerHeight}`;
+            const currentUrl = window.location.href;
+            
+            document.getElementById('userAgent').textContent = userAgent;
+            document.getElementById('isOBS').textContent = isOBS ? 'YES' : 'NO';
+            document.getElementById('viewport').textContent = viewport;
+            document.getElementById('currentUrl').textContent = currentUrl;
+            
+            log(`Environment: OBS=${isOBS}, Viewport=${viewport}`);
+        }
+        
+        function testConfiguration() {
+            const localStorageAvailable = typeof(Storage) !== "undefined";
+            const savedConfig = localStorage.getItem('sf6-overlay-config');
+            const configExists = savedConfig !== null;
+            
+            let configVersion = 'N/A';
+            if (configExists) {
+                try {
+                    const config = JSON.parse(savedConfig);
+                    configVersion = config.version || 'Unknown';
+                } catch (e) {
+                    configVersion = 'Error';
+                }
+            }
+            
+            // Update both browser and OBS sections (they're the same in this test)
+            document.getElementById('browserLocalStorage').textContent = localStorageAvailable ? 'YES' : 'NO';
+            document.getElementById('browserSavedConfig').textContent = configExists ? 'YES' : 'NO';
+            document.getElementById('browserConfigVersion').textContent = configVersion;
+            
+            document.getElementById('obsLocalStorage').textContent = localStorageAvailable ? 'YES' : 'NO';
+            document.getElementById('obsSavedConfig').textContent = configExists ? 'YES' : 'NO';
+            document.getElementById('obsConfigVersion').textContent = configVersion;
+            
+            log(`Configuration test: localStorage=${localStorageAvailable}, saved=${configExists}, version=${configVersion}`);
+        }
+        
+        function testCSS() {
+            const stylesLoaded = document.querySelector('link[href="styles.css"]') !== null;
+            const testStylesLoaded = document.querySelector('link[href="test-styles.css"]') !== null;
+            
+            const root = document.documentElement;
+            const computedStyle = getComputedStyle(root);
+            const cssVariables = {
+                '--nameplate-width': computedStyle.getPropertyValue('--nameplate-width'),
+                '--nameplate-height': computedStyle.getPropertyValue('--nameplate-height')
+            };
+            
+            // Update both sections
+            document.getElementById('browserStyles').textContent = stylesLoaded ? 'YES' : 'NO';
+            document.getElementById('browserTestStyles').textContent = testStylesLoaded ? 'YES' : 'NO';
+            document.getElementById('browserCSSVars').textContent = JSON.stringify(cssVariables);
+            
+            document.getElementById('obsStyles').textContent = stylesLoaded ? 'YES' : 'NO';
+            document.getElementById('obsTestStyles').textContent = testStylesLoaded ? 'YES' : 'NO';
+            document.getElementById('obsCSSVars').textContent = JSON.stringify(cssVariables);
+            
+            log(`CSS test: styles=${stylesLoaded}, test-styles=${testStylesLoaded}`);
+        }
+        
+        function testElements() {
+            // This would normally compare elements from the main overlay
+            // For this test, we'll just show placeholder data
+            const placeholder = 'Not available in test page';
+            
+            document.getElementById('browserPlayer1').textContent = placeholder;
+            document.getElementById('browserPlayer2').textContent = placeholder;
+            document.getElementById('browserRound').textContent = placeholder;
+            
+            document.getElementById('obsPlayer1').textContent = placeholder;
+            document.getElementById('obsPlayer2').textContent = placeholder;
+            document.getElementById('obsRound').textContent = placeholder;
+            
+            log('Element test: Placeholder data shown (use main overlay for actual test)');
+        }
+        
+        function forceRefresh() {
+            const currentUrl = new URL(window.location.href);
+            currentUrl.searchParams.set('_t', Date.now());
+            window.location.href = currentUrl.toString();
+            log('Forcing refresh with cache buster');
+        }
+        
+        function addCacheBuster() {
+            const currentUrl = new URL(window.location.href);
+            currentUrl.searchParams.set('cache_buster', Date.now());
+            window.location.href = currentUrl.toString();
+            log('Adding cache buster parameter');
+        }
+        
+        function testLocalStorage() {
+            try {
+                localStorage.setItem('test', 'value');
+                const retrieved = localStorage.getItem('test');
+                localStorage.removeItem('test');
+                log(`localStorage test: ${retrieved === 'value' ? 'PASSED' : 'FAILED'}`);
+            } catch (e) {
+                log(`localStorage test: FAILED - ${e.message}`);
+            }
+        }
+        
+        function checkMediaQueries() {
+            const mediaQueries = [
+                'screen and (max-width: 1px)',
+                'screen and (max-width: 1920px)',
+                'screen and (max-height: 1080px) and (max-width: 1920px)',
+                'screen and (width: 1920px) and (height: 1080px)'
+            ];
+            
+            mediaQueries.forEach(query => {
+                const matches = window.matchMedia(query).matches;
+                log(`Media query "${query}": ${matches ? 'MATCHES' : 'NO MATCH'}`);
+            });
+        }
+        
+        function clearConfiguration() {
+            localStorage.removeItem('sf6-overlay-config');
+            log('Configuration cleared');
+            testConfiguration();
+        }
+        
+        function exportConfiguration() {
+            const config = localStorage.getItem('sf6-overlay-config');
+            if (config) {
+                const blob = new Blob([config], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'sf6-overlay-config.json';
+                a.click();
+                URL.revokeObjectURL(url);
+                log('Configuration exported');
+            } else {
+                log('No configuration to export');
+            }
+        }
+        
+        function openDiagnostic() {
+            window.open('obs-diagnostic.html', '_blank');
+            log('Opening full diagnostic tool');
+        }
+        
+        function clearLog() {
+            document.getElementById('logOutput').innerHTML = '<div>Log cleared...</div>';
+        }
+        
+        // Initialize test tool
+        window.addEventListener('load', () => {
+            log('OBS vs Browser Test Tool initialized');
+            checkEnvironment();
+            testConfiguration();
+            testCSS();
+            testElements();
+        });
+    </script>
+</body>
+</html>

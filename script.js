@@ -3,6 +3,57 @@
  * Enables dragging, resizing, and live customization of overlay elements
  */
 
+// Development mode check for console logging
+const isDev = window.__DEV__ || location.hostname === 'localhost';
+
+/**
+ * Maps DOM elements to their CSS variable identifiers
+ * @param {Element} element - The DOM element to identify
+ * @returns {Object} Object containing positionVars, sizeVars, and elementKey
+ */
+function getElementIdentifiers(element) {
+    // Check data-element attribute first (for nameplates)
+    const dataElement = element.getAttribute('data-element');
+    if (dataElement) {
+        const prefix = dataElement;
+        return {
+            positionVars: [`--${prefix}-x`, `--${prefix}-y`],
+            sizeVars: [`--nameplate-width`, `--nameplate-height`],
+            elementKey: prefix
+        };
+    }
+    
+    // Fall back to class-based identification for score plates
+    const playerElement = element.closest('.player-1, .player-2');
+    if (element.classList.contains('score-plate')) {
+        if (playerElement) {
+            const playerNum = playerElement.classList.contains('player-1') ? 'player1' : 'player2';
+            const prefix = `${playerNum}-scoreplate`;
+            return {
+                positionVars: [`--${prefix}-x`, `--${prefix}-y`],
+                sizeVars: [`--scoreplate-width`, `--scoreplate-height`],
+                elementKey: prefix
+            };
+        }
+    }
+    
+    // Handle round nameplate (special case without player prefix)
+    if (element.classList.contains('round-nameplate')) {
+        return {
+            positionVars: [`--round-nameplate-x`, `--round-nameplate-y`],
+            sizeVars: [`--round-plate-width`, `--round-plate-height`],
+            elementKey: 'round-nameplate'
+        };
+    }
+    
+    // Default fallback
+    return {
+        positionVars: ['--unknown-x', '--unknown-y'],
+        sizeVars: ['--unknown-width', '--unknown-height'],
+        elementKey: 'unknown'
+    };
+}
+
 class DragManager {
     constructor() {
         this.isDragging = false;
@@ -227,19 +278,36 @@ class DragManager {
             element.style.right = '';  // Clear any right positioning
             element.style.zIndex = '1000';
             
+            // Initialize live CSS variables to match current visual position
+            const identifiers = getElementIdentifiers(element);
+            const [xVar, yVar] = identifiers.positionVars;
+            document.documentElement.style.setProperty(xVar, containerRelativeX + 'px');
+            document.documentElement.style.setProperty(yVar, containerRelativeY + 'px');
+            
             // Use the current visual position as the drag offset
             this.updateElementPosition(element, containerRelativeX, containerRelativeY);
         }
     }
 
     updateElementPosition(element, x, y) {
-        // Store position in dataset
+        // Store position in dataset for internal tracking
         element.dataset.x = x;
         element.dataset.y = y;
         
-        // Update actual CSS position for accurate getBoundingClientRect()
-        element.style.left = x + 'px';
-        element.style.top = y + 'px';
+        // Check if preview mode is active
+        if (window.previewManager && window.previewManager.isActive()) {
+            // Get element identifiers for CSS variable names
+            const identifiers = getElementIdentifiers(element);
+            const [xVar, yVar] = identifiers.positionVars;
+            
+            // Update preview variables instead of inline styles
+            window.previewManager.set(`--preview-${identifiers.elementKey}-x`, x + 'px');
+            window.previewManager.set(`--preview-${identifiers.elementKey}-y`, y + 'px');
+        } else {
+            // Default behavior: update inline styles when not in preview mode
+            element.style.left = x + 'px';
+            element.style.top = y + 'px';
+        }
         
         // Preserve any extra transforms (like skew) while clearing drag transforms
         const extraTransform = getComputedStyle(element).getPropertyValue('--extra-transform');
@@ -247,6 +315,11 @@ class DragManager {
             element.style.transform = extraTransform;
         } else {
             element.style.transform = '';
+        }
+        
+        // Schedule auto-save when element positions are updated
+        if (window.configManager) {
+            window.configManager.scheduleAutoSave();
         }
     }
 
@@ -617,13 +690,29 @@ class ResizeManager {
     }
 
     updateElementSize(element, width, height) {
-        // Update element dimensions using inline styles
-        element.style.width = width + 'px';
-        element.style.height = height + 'px';
+        // Check if preview mode is active
+        if (window.previewManager && window.previewManager.isActive()) {
+            // Get element identifiers for CSS variable names
+            const identifiers = getElementIdentifiers(element);
+            const [widthVar, heightVar] = identifiers.sizeVars;
+            
+            // Update preview size variables instead of inline styles
+            window.previewManager.set(`--preview-${widthVar.replace('--', '')}`, width + 'px');
+            window.previewManager.set(`--preview-${heightVar.replace('--', '')}`, height + 'px');
+        } else {
+            // Default behavior: update inline styles when not in preview mode
+            element.style.width = width + 'px';
+            element.style.height = height + 'px';
+        }
         
         // Check if mirroring is enabled and this is a Player 1 element
         if (window.controlPanel && window.controlPanel.isMirroringEnabled()) {
             this.mirrorSizeToPlayer2(element, width, height);
+        }
+        
+        // Schedule auto-save when element sizes are updated
+        if (window.configManager) {
+            window.configManager.scheduleAutoSave();
         }
     }
     
@@ -640,9 +729,20 @@ class ResizeManager {
         }
         
         if (player2Element) {
-            // Apply the same size to Player 2 element
-            player2Element.style.width = width + 'px';
-            player2Element.style.height = height + 'px';
+            // Check if preview mode is active
+            if (window.previewManager && window.previewManager.isActive()) {
+                // Get Player 2 element identifiers for CSS variable names
+                const player2Identifiers = getElementIdentifiers(player2Element);
+                const [widthVar, heightVar] = player2Identifiers.sizeVars;
+                
+                // Update preview size variables for Player 2 element
+                window.previewManager.set(`--preview-${widthVar.replace('--', '')}`, width + 'px');
+                window.previewManager.set(`--preview-${heightVar.replace('--', '')}`, height + 'px');
+            } else {
+                // Default behavior: update inline styles when not in preview mode
+                player2Element.style.width = width + 'px';
+                player2Element.style.height = height + 'px';
+            }
             
             // Update the original settings to include size information
             if (window.controlPanel && window.controlPanel.originalPlayer2Settings) {
@@ -698,6 +798,217 @@ class ResizeManager {
                 }
             });
         });
+    }
+}
+
+/**
+ * Preview Manager for SF6 Overlay
+ * Manages preview mode functionality allowing users to preview changes before committing them
+ */
+class PreviewManager {
+    constructor() {
+        this.isPreviewActive = false;
+        this.previewValues = new Map();
+        this.changedProperties = new Set();
+    }
+
+    /**
+     * Enable preview mode - adds preview-mode class to body and sets internal active flag
+     */
+    enablePreview() {
+        this.isPreviewActive = true;
+        document.body.classList.add('preview-mode');
+        if (isDev) console.log('Preview mode enabled');
+    }
+
+    /**
+     * Disable preview mode - removes preview-mode class and clears preview state
+     */
+    disablePreview() {
+        this.isPreviewActive = false;
+        document.body.classList.remove('preview-mode');
+        this.clearPreviewState();
+        if (isDev) console.log('Preview mode disabled');
+    }
+
+    /**
+     * Set a preview value for a CSS property
+     * @param {string} property - The CSS property name (e.g., '--player1-grad-start')
+     * @param {string} value - The value to set
+     */
+    set(property, value) {
+        if (!this.isPreviewActive) return;
+
+        // Store the preview value
+        this.previewValues.set(property, value);
+        this.changedProperties.add(property);
+
+        // Convert live property to preview property
+        const previewProperty = this.getPreviewPropertyName(property);
+        
+        // Update the preview CSS variable
+        document.documentElement.style.setProperty(previewProperty, value);
+        
+        // Add .preview-active class to affected elements based on property namespace
+        this.addPreviewActiveClass(property);
+        
+        if (isDev) console.log(`Preview property set: ${previewProperty} = ${value}`);
+    }
+
+    /**
+     * Add .preview-active class to elements affected by the property
+     * @param {string} property - The CSS property name
+     */
+    addPreviewActiveClass(property) {
+        // Map properties to their affected elements
+        if (property.includes('nameplate') || property.includes('player1-grad') || property.includes('player2-grad')) {
+            document.querySelectorAll('.player-nameplate').forEach(el => {
+                el.classList.add('preview-active');
+            });
+        }
+        if (property.includes('scoreplate') || property.includes('score')) {
+            document.querySelectorAll('.score-plate').forEach(el => {
+                el.classList.add('preview-active');
+            });
+        }
+        if (property.includes('round') || property.includes('roundplate')) {
+            document.querySelectorAll('.round-nameplate').forEach(el => {
+                el.classList.add('preview-active');
+            });
+        }
+        if (property.includes('font') || property.includes('text')) {
+            document.querySelectorAll('.player-name, .score, .round-text, .match-text').forEach(el => {
+                el.classList.add('preview-active');
+            });
+        }
+    }
+
+    /**
+     * Get a preview value or fallback to live value
+     * @param {string} property - The CSS property name
+     * @returns {string} The preview value or live value
+     */
+    get(property) {
+        if (this.previewValues.has(property)) {
+            return this.previewValues.get(property);
+        }
+        
+        // Fallback to current live value
+        return getComputedStyle(document.documentElement).getPropertyValue(property).trim();
+    }
+
+    /**
+     * Commit all preview changes to live CSS variables
+     */
+    commitAll() {
+        if (!this.isPreviewActive) return;
+
+        if (isDev) console.log('Committing preview changes to live variables...');
+        
+        // Apply all preview changes to live variables
+        this.previewValues.forEach((value, property) => {
+            document.documentElement.style.setProperty(property, value);
+        });
+
+        // Clear preview state and disable preview mode
+        this.disablePreview();
+        
+        if (isDev) console.log(`Committed ${this.previewValues.size} preview changes`);
+    }
+
+    /**
+     * Discard all preview changes
+     */
+    discardAll() {
+        if (!this.isPreviewActive) return;
+
+        if (isDev) console.log('Discarding preview changes...');
+        
+        // Clear all preview CSS variables
+        this.previewValues.forEach((value, property) => {
+            const previewProperty = this.getPreviewPropertyName(property);
+            document.documentElement.style.removeProperty(previewProperty);
+        });
+
+        // Clear preview state and disable preview mode
+        this.disablePreview();
+        
+        if (isDev) console.log(`Discarded ${this.previewValues.size} preview changes`);
+    }
+
+    /**
+     * Check if preview mode is currently active
+     * @returns {boolean} True if preview mode is active
+     */
+    isActive() {
+        return this.isPreviewActive;
+    }
+
+    /**
+     * Get list of properties that have preview changes
+     * @returns {Array<string>} Array of property names with preview changes
+     */
+    getChangedProperties() {
+        return Array.from(this.changedProperties);
+    }
+
+    /**
+     * Convert a live CSS property name to its preview equivalent
+     * @param {string} property - The live property name (e.g., '--player1-grad-start')
+     * @returns {string} The preview property name (e.g., '--preview-player1-grad-start')
+     */
+    getPreviewPropertyName(property) {
+        if (property.startsWith('--preview-')) {
+            return property; // Already a preview property
+        }
+        
+        if (property.startsWith('--')) {
+            return property.replace('--', '--preview-');
+        }
+        
+        // Guard/warn for non '--' properties - edge case handling
+        if (!property.startsWith('--')) {
+            console.warn(`PreviewManager: Property "${property}" does not start with '--'. Preview mapping may be incorrect. Consider using declared fallbacks.`);
+        }
+        
+        return `--preview-${property}`;
+    }
+
+    /**
+     * Clear internal preview state
+     */
+    clearPreviewState() {
+        // Clear all preview CSS variables
+        this.previewValues.forEach((value, property) => {
+            const previewProperty = this.getPreviewPropertyName(property);
+            document.documentElement.style.removeProperty(previewProperty);
+        });
+        
+        // Remove .preview-active classes from all elements
+        this.removeAllPreviewActiveClasses();
+        
+        this.previewValues.clear();
+        this.changedProperties.clear();
+    }
+
+    /**
+     * Remove .preview-active class from all elements
+     */
+    removeAllPreviewActiveClasses() {
+        document.querySelectorAll('.preview-active').forEach(el => {
+            el.classList.remove('preview-active');
+        });
+    }
+
+    /**
+     * Toggle preview mode on/off
+     */
+    toggle() {
+        if (this.isPreviewActive) {
+            this.disablePreview();
+        } else {
+            this.enablePreview();
+        }
     }
 }
 
@@ -1209,7 +1520,42 @@ class ControlPanel {
     }
 
     updateCSSProperty(property, value) {
-        document.documentElement.style.setProperty(property, value);
+        // Check if preview mode is active and delegate to PreviewManager
+        if (window.previewManager && window.previewManager.isActive()) {
+            window.previewManager.set(property, value);
+        } else {
+            // Use existing direct CSS property update
+            document.documentElement.style.setProperty(property, value);
+        }
+        
+        // Run any shared side-effects after setting either preview or live properties
+        // This ensures transforms and other follow-up logic always runs
+        this.runSharedSideEffects(property, value);
+        
+        // Schedule auto-save when CSS properties are updated
+        if (window.configManager) {
+            window.configManager.scheduleAutoSave();
+        }
+    }
+
+    runSharedSideEffects(property, value) {
+        // Handle transform updates that need to run regardless of preview/live mode
+        if (property === '--nameplate-skew-angle') {
+            const numericValue = parseInt(value.replace('deg', ''));
+            if (!isNaN(numericValue)) {
+                this.updateNameplateTransforms(numericValue);
+            }
+        } else if (property === '--scoreplate-skew-angle') {
+            const numericValue = parseInt(value.replace('deg', ''));
+            if (!isNaN(numericValue)) {
+                this.updateScorePlateTransforms(numericValue);
+            }
+        } else if (property === '--round-nameplate-skew-angle') {
+            const numericValue = parseInt(value.replace('deg', ''));
+            if (!isNaN(numericValue)) {
+                this.updateRoundNameplateClipPath(numericValue);
+            }
+        }
     }
 
     initializeValues() {
@@ -1304,7 +1650,7 @@ class ModeManager {
         this.matchPanel = document.getElementById('matchPanel');
         this.matchPanelToggle = document.getElementById('matchPanelToggle');
         
-        console.log('ModeManager init:', {
+        if (isDev) console.log('ModeManager init:', {
             modeToggle: !!this.modeToggle,
             matchPanel: !!this.matchPanel,
             matchPanelToggle: !!this.matchPanelToggle
@@ -1317,7 +1663,7 @@ class ModeManager {
         
         // Set up mode toggle
         this.modeToggle.addEventListener('click', () => {
-            console.log('Mode toggle clicked');
+            if (isDev) console.log('Mode toggle clicked');
             this.toggleMode();
         });
         
@@ -1325,7 +1671,7 @@ class ModeManager {
         if (this.matchPanelToggle && this.matchPanel) {
             this.matchPanelToggle.addEventListener('click', (e) => {
                 e.stopPropagation();
-                console.log('Match panel toggle clicked');
+                if (isDev) console.log('Match panel toggle clicked');
                 this.toggleMatchPanel();
             });
             
@@ -1353,8 +1699,9 @@ class ModeManager {
     setMode(mode) {
         this.currentMode = mode;
         
-        // Update body class
-        document.body.className = mode === 'match' ? 'match-mode' : 'design-mode';
+        // Update body class using classList to preserve existing classes
+        document.body.classList.remove('match-mode', 'design-mode');
+        document.body.classList.add(mode === 'match' ? 'match-mode' : 'design-mode');
         
         // Update mode toggle button
         if (this.modeToggle) {
@@ -1369,24 +1716,6 @@ class ModeManager {
                 modeIcon.textContent = '🎨';
                 modeText.textContent = 'Design Mode';
                 this.modeToggle.classList.remove('match-mode');
-            }
-        }
-        
-        // Show/hide appropriate panels based on mode
-        if (this.matchPanel) {
-            if (mode === 'match') {
-                // Show match panel in match mode
-                this.matchPanel.style.display = 'block';
-                this.matchPanel.style.visibility = 'visible';
-                this.matchPanel.style.opacity = '1';
-                this.matchPanel.classList.add('expanded');
-                console.log('Match panel should now be visible in match mode');
-            } else {
-                // Hide match panel in design mode
-                this.matchPanel.style.display = 'none';
-                this.matchPanel.style.visibility = 'hidden';
-                this.matchPanel.classList.remove('expanded');
-                console.log('Match panel should now be hidden in design mode');
             }
         }
         
@@ -1410,18 +1739,25 @@ class ModeManager {
             });
         }
         
-        console.log(`Switched to ${mode} mode`);
+        // Check if preview mode is active when switching to match mode
+        if (mode === 'match' && window.previewManager?.isActive()) {
+            window.previewManager.disablePreview();
+            if (isDev) console.log('Preview mode disabled when switching to match mode');
+        }
+        
+        if (isDev) console.log(`Switched to ${mode} mode`);
+        if (isDev) console.log('Preview mode active:', window.previewManager?.isActive() || false);
     }
     
     toggleMatchPanel() {
         if (this.matchPanel) {
-            console.log('Toggling match panel, current state:', {
+            if (isDev) console.log('Toggling match panel, current state:', {
                 hasExpandedClass: this.matchPanel.classList.contains('expanded'),
                 display: this.matchPanel.style.display,
                 transform: this.matchPanel.style.transform
             });
             this.matchPanel.classList.toggle('expanded');
-            console.log('After toggle:', {
+            if (isDev) console.log('After toggle:', {
                 hasExpandedClass: this.matchPanel.classList.contains('expanded'),
                 display: this.matchPanel.style.display,
                 transform: this.matchPanel.style.transform
@@ -1522,7 +1858,8 @@ class MatchManager {
             matchTextInput.value = this.matchText;
             matchTextInput.addEventListener('change', (e) => {
                 this.matchText = e.target.value;
-                this.currentGame = parseInt(e.target.value.match(/\d+/)[0]) || 1;
+                const m = /\d+/.exec(e.target.value);
+                this.currentGame = m ? parseInt(m[0], 10) : this.currentGame;
                 this.updateDisplay();
                 this.autoSaveMatchData();
             });
@@ -1665,6 +2002,7 @@ class MatchManager {
     }
     
     updateDisplay() {
+        // Note: This method directly updates DOM text content and operates independently of the preview system
         // Update player names
         const player1NameDisplay = document.getElementById('player1NameDisplay');
         const player2NameDisplay = document.getElementById('player2NameDisplay');
@@ -1884,7 +2222,7 @@ class MatchManager {
         
         // Set a new timeout to save after 500ms of no changes
         this.autoSaveTimeout = setTimeout(async () => {
-            const success = await this.saveMatchData();
+            const success = await this.saveMatchDataToServer();
             
             // Show subtle visual feedback
             const statusElement = document.getElementById('dataStatus');
@@ -2174,6 +2512,52 @@ class MatchManager {
         if (roundTextInput) roundTextInput.value = this.roundText;
         if (matchTextInput) matchTextInput.value = this.matchText;
     }
+    
+    // Update match display from external control panel
+    updateMatchDisplay(matchData) {
+        console.log('updateMatchDisplay called with:', matchData);
+        
+        if (matchData.player1 && matchData.player1.name !== undefined) {
+            console.log('Updating player1Name from', this.player1Name, 'to', matchData.player1.name);
+            this.player1Name = matchData.player1.name;
+            this.updatePlayer1Name();
+        }
+        
+        if (matchData.player2 && matchData.player2.name !== undefined) {
+            console.log('Updating player2Name from', this.player2Name, 'to', matchData.player2.name);
+            this.player2Name = matchData.player2.name;
+            this.updatePlayer2Name();
+        }
+        
+        if (matchData.player1 && matchData.player1.score !== undefined) {
+            console.log('Updating player1Score from', this.player1Score, 'to', matchData.player1.score);
+            this.player1Score = matchData.player1.score;
+            this.updatePlayer1Score();
+        }
+        
+        if (matchData.player2 && matchData.player2.score !== undefined) {
+            console.log('Updating player2Score from', this.player2Score, 'to', matchData.player2.score);
+            this.player2Score = matchData.player2.score;
+            this.updatePlayer2Score();
+        }
+        
+        if (matchData.round && matchData.round.name !== undefined) {
+            console.log('Updating roundText from', this.roundText, 'to', matchData.round.name);
+            this.roundText = matchData.round.name;
+            this.updateRoundText();
+        }
+        
+        if (matchData.round && matchData.round.match !== undefined) {
+            console.log('Updating matchText from', this.matchText, 'to', matchData.round.match);
+            this.matchText = matchData.round.match;
+            this.updateMatchText();
+        }
+        
+        // Update input fields
+        this.updateInputs();
+        
+        console.log('Match display updated from control panel:', matchData);
+    }
 
     // Get current match data as object
     getMatchData() {
@@ -2193,6 +2577,109 @@ class MatchManager {
             },
             timestamp: new Date().toISOString()
         };
+    }
+    
+    // Load match data from server API
+    async loadMatchDataFromServer() {
+        try {
+            console.log('Loading match data from server...');
+            const response = await fetch('/api/match-data');
+            if (!response.ok) {
+                throw new Error(`Failed to fetch match data: ${response.status}`);
+            }
+            
+            const data = await response.json();
+            console.log('Loaded match data from server:', data);
+            
+            const matchData = data.currentMatch || {};
+            
+            // Update internal state
+            if (matchData.player1 && matchData.player1.name) {
+                this.player1Name = matchData.player1.name;
+            }
+            if (matchData.player2 && matchData.player2.name) {
+                this.player2Name = matchData.player2.name;
+            }
+            if (matchData.player1 && matchData.player1.score !== undefined) {
+                this.player1Score = matchData.player1.score;
+            }
+            if (matchData.player2 && matchData.player2.score !== undefined) {
+                this.player2Score = matchData.player2.score;
+            }
+            if (matchData.round && matchData.round.name) {
+                this.roundText = matchData.round.name;
+            }
+            if (matchData.round && matchData.round.match) {
+                this.matchText = matchData.round.match;
+            }
+            if (matchData.round && matchData.round.currentGame) {
+                this.currentGame = matchData.round.currentGame;
+            }
+            
+            // Update display and inputs
+            this.updateDisplay();
+            this.updateInputs();
+            
+            console.log('Match data loaded from server successfully');
+            return true;
+        } catch (error) {
+            console.error('Error loading match data from server:', error);
+            return false;
+        }
+    }
+    
+    // Save match data to server API
+    async saveMatchDataToServer() {
+        try {
+            const matchData = this.getMatchData();
+            console.log('Saving match data to server:', matchData);
+            
+            const response = await fetch('/api/match-data', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    version: "1.0",
+                    currentMatch: matchData
+                })
+            });
+            
+            if (!response.ok) {
+                throw new Error(`Failed to save match data: ${response.status}`);
+            }
+            
+            const result = await response.json();
+            console.log('Match data saved to server successfully:', result);
+            return true;
+        } catch (error) {
+            console.error('Error saving match data to server:', error);
+            return false;
+        }
+    }
+    
+    // Save match data to localStorage for control panel communication (legacy)
+    saveMatchDataToLocalStorage() {
+        try {
+            const currentConfig = localStorage.getItem('sf6-overlay-config');
+            let config = currentConfig ? JSON.parse(currentConfig) : {};
+            
+            // Update match data in the configuration
+            config.matchData = {
+                player1Name: this.player1Name,
+                player2Name: this.player2Name,
+                player1Score: this.player1Score,
+                player2Score: this.player2Score,
+                roundName: this.roundText,
+                gameNumber: this.matchText,
+                timestamp: Date.now()
+            };
+            
+            localStorage.setItem('sf6-overlay-config', JSON.stringify(config));
+            console.log('Match data saved to localStorage for control panel:', config.matchData);
+        } catch (error) {
+            console.error('Error saving match data to localStorage:', error);
+        }
     }
 }
 
@@ -2285,9 +2772,39 @@ class ConfigurationManager {
     constructor() {
         this.storageKey = 'sf6-overlay-config';
         this.version = '1.0';
+        this.autoSaveEnabled = true;
+        this.autoSaveDelay = 2000; // 2 seconds
+        this.autoSaveTimer = null;
     }
 
     saveConfiguration() {
+        try {
+            // Commit any active preview changes before saving
+            const previewChangesCommitted = this.commitPreviewChanges();
+            if (previewChangesCommitted) {
+                console.log('Preview changes committed during save');
+                // Add a brief delay to ensure CSS variables are fully updated
+                return new Promise((resolve, reject) => {
+                    requestAnimationFrame(() => {
+                        const result = this.completeSaveConfiguration();
+                        if (result) {
+                            resolve(true);
+                        } else {
+                            reject(new Error('Failed to save configuration'));
+                        }
+                    });
+                });
+            } else {
+                const result = this.completeSaveConfiguration();
+                return Promise.resolve(result);
+            }
+        } catch (error) {
+            console.error('Failed to save configuration:', error);
+            return Promise.reject(error);
+        }
+    }
+
+    completeSaveConfiguration() {
         try {
             const config = {
                 version: this.version,
@@ -2313,8 +2830,41 @@ class ConfigurationManager {
         }
     }
 
+    // Auto-save functionality
+    scheduleAutoSave() {
+        if (!this.autoSaveEnabled) return;
+        
+        // Clear existing timer
+        if (this.autoSaveTimer) {
+            clearTimeout(this.autoSaveTimer);
+        }
+        
+        // Schedule new auto-save
+        this.autoSaveTimer = setTimeout(() => {
+            this.saveConfiguration().then(() => {
+                if (isDev) console.log('Auto-save completed');
+            }).catch((error) => {
+                console.error('Auto-save failed:', error);
+            });
+        }, this.autoSaveDelay);
+    }
+
     loadConfiguration() {
         try {
+            // Disable preview if active before loading configuration
+            if (window.previewManager?.isActive()) {
+                window.previewManager.disablePreview();
+                console.log('Preview mode disabled before loading configuration');
+            }
+
+            // First try to load from URL parameters (for OBS compatibility)
+            const urlConfig = this.loadFromURL();
+            if (urlConfig) {
+                this.applyConfiguration(urlConfig);
+                console.log('Configuration loaded from URL parameters');
+                return true;
+            }
+
             const configData = localStorage.getItem(this.storageKey);
             if (!configData) {
                 console.log('No saved configuration found');
@@ -2350,8 +2900,6 @@ class ConfigurationManager {
                 }
             }
 
-
-
             // Update control panel inputs
             if (window.controlPanel) {
                 window.controlPanel.initializeValues();
@@ -2373,7 +2921,95 @@ class ConfigurationManager {
         }
     }
 
+    // Load configuration from URL parameters (for OBS compatibility)
+    loadFromURL() {
+        try {
+            const urlParams = new URLSearchParams(window.location.search);
+            const configParam = urlParams.get('config');
+            
+            if (configParam) {
+                const config = JSON.parse(decodeURIComponent(configParam));
+                if (this.validateConfig(config)) {
+                    return config;
+                }
+            }
+        } catch (error) {
+            console.error('Error loading from URL:', error);
+        }
+        
+        return null;
+    }
+
+    // Validate configuration structure
+    validateConfig(config) {
+        return config && 
+               typeof config === 'object' && 
+               config.version && 
+               config.positions && 
+               config.dimensions && 
+               config.cssProperties;
+    }
+
+    // Apply configuration to the overlay
+    applyConfiguration(config) {
+        try {
+            // Apply positions
+            if (config.positions && window.dragManager) {
+                window.dragManager.setPositions(config.positions);
+            }
+
+            // Apply dimensions
+            if (config.dimensions) {
+                this.setDimensions(config.dimensions);
+            }
+
+            // Apply CSS properties
+            if (config.cssProperties) {
+                this.setCSSProperties(config.cssProperties);
+            }
+
+            // Apply settings
+            if (config.settings) {
+                if (window.dragManager) {
+                    window.dragManager.snapEnabled = config.settings.snapEnabled || false;
+                    window.dragManager.gridSize = config.settings.gridSize || 20;
+                }
+                if (window.alignmentManager) {
+                    window.alignmentManager.autoAlignEnabled = config.settings.autoAlignEnabled || false;
+                    window.alignmentManager.alignmentGap = config.settings.alignmentGap || 10;
+                }
+            }
+
+            // Update control panel inputs
+            if (window.controlPanel) {
+                window.controlPanel.initializeValues();
+            }
+
+            // Synchronize UI state with restored settings
+            this.syncUIState();
+
+            console.log('Configuration applied successfully');
+            
+        } catch (error) {
+            console.error('Error applying configuration:', error);
+        }
+    }
+
     exportConfiguration() {
+        // Commit any active preview changes before exporting
+        const previewChangesCommitted = this.commitPreviewChanges();
+        if (previewChangesCommitted) {
+            console.log('Preview changes committed during export');
+            // Await one requestAnimationFrame after commit to mirror the save path
+            requestAnimationFrame(() => {
+                this.completeExportConfiguration();
+            });
+        } else {
+            this.completeExportConfiguration();
+        }
+    }
+
+    completeExportConfiguration() {
         const config = {
             version: this.version,
             timestamp: Date.now(),
@@ -2562,6 +3198,22 @@ class ConfigurationManager {
         }
     }
 
+    commitPreviewChanges() {
+        // Check if preview manager exists and is active
+        if (window.previewManager && window.previewManager.isActive()) {
+            const changedProperties = window.previewManager.getChangedProperties();
+            if (changedProperties.length > 0) {
+                console.log('Committing preview changes to live CSS variables...');
+                window.previewManager.commitAll();
+                return true;
+            } else {
+                console.log('No preview changes to commit');
+                return false;
+            }
+        }
+        return false;
+    }
+
     syncUIState() {
         // Synchronize snap to grid checkbox
         const snapToGridCheckbox = document.getElementById('snapToGrid');
@@ -2594,6 +3246,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Initialize all managers
     window.dragManager = new DragManager();
     window.resizeManager = new ResizeManager();
+    window.previewManager = new PreviewManager();
     window.controlPanel = new ControlPanel();
     window.alignmentManager = new AlignmentManager();
     window.configManager = new ConfigurationManager();
@@ -2606,6 +3259,71 @@ document.addEventListener('DOMContentLoaded', () => {
     }).catch((error) => {
         console.error('Failed to load match data on initialization:', error);
     });
+    
+    // Load saved configuration on initialization
+    const configLoaded = window.configManager.loadConfiguration();
+    if (configLoaded) {
+        console.log('Saved configuration loaded on page initialization');
+    } else {
+        console.log('No saved configuration found, using defaults');
+    }
+    
+    // Load initial match data from server
+    if (window.matchManager) {
+        window.matchManager.loadMatchDataFromServer().then(success => {
+            if (success) {
+                console.log('Initial match data loaded from server');
+            } else {
+                console.log('Failed to load initial match data from server, using defaults');
+            }
+        });
+    }
+
+    // Note: localStorage event listener removed - now using server API polling for communication
+
+    // Polling mechanism for control panel communication via server API
+    let lastKnownMatchData = null;
+    setInterval(async () => {
+        try {
+            if (!window.matchManager) return;
+            
+            const response = await fetch('/api/match-data');
+            if (!response.ok) {
+                console.error('Failed to fetch match data for polling:', response.status);
+                return;
+            }
+            
+            const data = await response.json();
+            const matchData = data.currentMatch;
+            
+            if (matchData) {
+                // Check if match data has changed
+                const currentData = JSON.stringify(matchData);
+                if (lastKnownMatchData !== currentData) {
+                    console.log('Polling detected match data change:', matchData);
+                    window.matchManager.updateMatchDisplay(matchData);
+                    lastKnownMatchData = currentData;
+                }
+            }
+        } catch (error) {
+            console.error('Error in polling mechanism:', error);
+        }
+    }, 2000); // Check every 2 seconds
+
+    // Add test button for debugging (only in dev mode)
+    if (window.location.search.includes('dev=1') || window.location.search.includes('test=1')) {
+        const testButton = document.createElement('button');
+        testButton.textContent = 'Test Storage Event';
+        testButton.style.cssText = 'position: fixed; top: 10px; right: 10px; z-index: 10000; background: red; color: white; padding: 10px; border: none; border-radius: 5px; cursor: pointer;';
+        testButton.onclick = () => {
+            console.log('Test button clicked - triggering storage event');
+            const testKey = 'test-storage-event';
+            const testValue = `test-${Date.now()}`;
+            localStorage.setItem(testKey, testValue);
+            console.log('Test storage event triggered');
+        };
+        document.body.appendChild(testButton);
+    }
     
     // Add keyboard shortcuts with browser conflict guards
     document.addEventListener('keydown', (e) => {
@@ -2660,8 +3378,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if ((e.ctrlKey || e.metaKey) && e.key === 's') {
             if (allowShortcuts) {
                 e.preventDefault();
-                window.configManager.saveConfiguration();
-                console.log('Configuration saved');
+                window.configManager.saveConfiguration()
+                    .then(() => {
+                        console.log('Configuration saved successfully');
+                    })
+                    .catch((error) => {
+                        console.error('Failed to save configuration:', error);
+                    });
             }
         }
         
@@ -2678,6 +3401,15 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             if (window.modeManager) {
                 window.modeManager.toggleMode();
+            }
+        }
+        
+        // Preview mode toggle shortcut (Shift+P)
+        if (e.shiftKey && (e.key === 'p' || e.key === 'P')) {
+            e.preventDefault();
+            if (window.previewManager) {
+                window.previewManager.toggle();
+                console.log('Preview mode:', window.previewManager.isActive() ? 'enabled' : 'disabled');
             }
         }
     });

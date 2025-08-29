@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Communication</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f0f0f0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .button-group {
+            margin: 20px 0;
+        }
+        button {
+            margin: 10px;
+            padding: 12px 20px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .status {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 4px;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+        }
+        .log {
+            background: #f8f8f8;
+            border: 1px solid #ccc;
+            padding: 10px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Communication Test</h1>
+        <p>This page will help you test the communication between the main overlay and the OBS control panel.</p>
+        
+        <div class="button-group">
+            <button onclick="openMainOverlay()">Open Main Overlay</button>
+            <button onclick="openControlPanel()">Open Control Panel</button>
+            <button onclick="openBoth()">Open Both</button>
+        </div>
+        
+        <div class="status">
+            <h3>Instructions:</h3>
+            <ol>
+                <li>Click "Open Both" to open both windows</li>
+                <li>In the control panel, change some values (player names, scores, etc.)</li>
+                <li>Check if the changes appear in the main overlay</li>
+                <li>Check the browser console in both windows for debug messages</li>
+            </ol>
+        </div>
+        
+        <div class="status">
+            <h3>Debug Information:</h3>
+            <p><strong>Current localStorage:</strong> <span id="currentStorage">Loading...</span></p>
+            <button onclick="refreshStorage()">Refresh Storage Info</button>
+            <button onclick="clearStorage()">Clear Storage</button>
+        </div>
+        
+        <div class="log" id="debugLog">
+            <div>Debug log will appear here...</div>
+        </div>
+    </div>
+
+    <script>
+        let mainWindow = null;
+        let controlWindow = null;
+        
+        function log(message) {
+            const logElement = document.getElementById('debugLog');
+            const timestamp = new Date().toLocaleTimeString();
+            logElement.innerHTML += `[${timestamp}] ${message}\n`;
+            logElement.scrollTop = logElement.scrollHeight;
+            console.log(message);
+        }
+        
+        function openMainOverlay() {
+            if (mainWindow && !mainWindow.closed) {
+                mainWindow.focus();
+            } else {
+                mainWindow = window.open('http://localhost:3000/', 'main-overlay', 'width=1200,height=800');
+                log('Opened main overlay window');
+            }
+        }
+        
+        function openControlPanel() {
+            if (controlWindow && !controlWindow.closed) {
+                controlWindow.focus();
+            } else {
+                controlWindow = window.open('http://localhost:3000/obs-control-panel.html', 'control-panel', 'width=500,height=800');
+                log('Opened control panel window');
+            }
+        }
+        
+        function openBoth() {
+            openMainOverlay();
+            setTimeout(() => openControlPanel(), 1000);
+        }
+        
+        function refreshStorage() {
+            try {
+                const config = localStorage.getItem('sf6-overlay-config');
+                const storageElement = document.getElementById('currentStorage');
+                if (config) {
+                    const parsed = JSON.parse(config);
+                    storageElement.textContent = JSON.stringify(parsed, null, 2);
+                } else {
+                    storageElement.textContent = 'No data found';
+                }
+                log('Refreshed storage info');
+            } catch (error) {
+                log('Error reading storage: ' + error.message);
+            }
+        }
+        
+        function clearStorage() {
+            if (confirm('Are you sure you want to clear localStorage?')) {
+                localStorage.removeItem('sf6-overlay-config');
+                log('Cleared localStorage');
+                refreshStorage();
+            }
+        }
+        
+        // Listen for storage events
+        window.addEventListener('storage', (e) => {
+            log(`Storage event: ${e.key} = ${e.newValue}`);
+            if (e.key === 'sf6-overlay-config') {
+                refreshStorage();
+            }
+        });
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            log('Test page loaded');
+            refreshStorage();
+            
+            // Check if server is running
+            fetch('http://localhost:3000/')
+                .then(response => {
+                    if (response.ok) {
+                        log('✅ Server is running on localhost:3000');
+                    } else {
+                        log('❌ Server responded with status: ' + response.status);
+                    }
+                })
+                .catch(error => {
+                    log('❌ Cannot connect to server: ' + error.message);
+                    log('Make sure to run: node test-server.js');
+                });
+        });
+    </script>
+</body>
+</html>

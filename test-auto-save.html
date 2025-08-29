@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto-Save Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .test-button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .test-button:hover {
+            background: #0056b3;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .log {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>Auto-Save & Auto-Load Test</h1>
+        
+        <div class="test-section">
+            <h3>Test Instructions</h3>
+            <ol>
+                <li>Open the main overlay at <a href="http://localhost:3000" target="_blank">http://localhost:3000</a></li>
+                <li>Make some design changes (colors, positions, sizes)</li>
+                <li>Wait 2 seconds for auto-save to trigger</li>
+                <li>Refresh the page to test auto-load</li>
+                <li>Your changes should persist!</li>
+            </ol>
+        </div>
+
+        <div class="test-section">
+            <h3>Manual Test Controls</h3>
+            <button class="test-button" onclick="testSave()">Test Save</button>
+            <button class="test-button" onclick="testLoad()">Test Load</button>
+            <button class="test-button" onclick="clearStorage()">Clear Storage</button>
+            <button class="test-button" onclick="checkStorage()">Check Storage</button>
+        </div>
+
+        <div class="test-section">
+            <h3>Status</h3>
+            <div id="status" class="status info">Ready to test</div>
+        </div>
+
+        <div class="test-section">
+            <h3>Log</h3>
+            <div id="log" class="log"></div>
+        </div>
+    </div>
+
+    <script>
+        function log(message) {
+            const logElement = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            logElement.innerHTML += `[${timestamp}] ${message}\n`;
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+
+        function updateStatus(message, type = 'info') {
+            const statusElement = document.getElementById('status');
+            statusElement.textContent = message;
+            statusElement.className = `status ${type}`;
+        }
+
+        function testSave() {
+            log('Testing save functionality...');
+            
+            // Check if configManager exists
+            if (typeof window.configManager === 'undefined') {
+                updateStatus('Error: configManager not found. Make sure you\'re testing from the main overlay page.', 'error');
+                log('ERROR: configManager not found');
+                return;
+            }
+
+            // Try to save
+            window.configManager.saveConfiguration()
+                .then(() => {
+                    updateStatus('Save successful!', 'success');
+                    log('SUCCESS: Configuration saved');
+                })
+                .catch((error) => {
+                    updateStatus('Save failed: ' + error.message, 'error');
+                    log('ERROR: Save failed - ' + error.message);
+                });
+        }
+
+        function testLoad() {
+            log('Testing load functionality...');
+            
+            if (typeof window.configManager === 'undefined') {
+                updateStatus('Error: configManager not found. Make sure you\'re testing from the main overlay page.', 'error');
+                log('ERROR: configManager not found');
+                return;
+            }
+
+            const result = window.configManager.loadConfiguration();
+            if (result) {
+                updateStatus('Load successful!', 'success');
+                log('SUCCESS: Configuration loaded');
+            } else {
+                updateStatus('No saved configuration found', 'info');
+                log('INFO: No saved configuration found');
+            }
+        }
+
+        function clearStorage() {
+            log('Clearing localStorage...');
+            try {
+                localStorage.removeItem('sf6-overlay-config');
+                updateStatus('Storage cleared successfully', 'success');
+                log('SUCCESS: Storage cleared');
+            } catch (error) {
+                updateStatus('Failed to clear storage: ' + error.message, 'error');
+                log('ERROR: Failed to clear storage - ' + error.message);
+            }
+        }
+
+        function checkStorage() {
+            log('Checking localStorage...');
+            try {
+                const config = localStorage.getItem('sf6-overlay-config');
+                if (config) {
+                    const parsed = JSON.parse(config);
+                    updateStatus('Storage contains configuration from ' + new Date(parsed.timestamp).toLocaleString(), 'success');
+                    log('SUCCESS: Found configuration in storage');
+                    log('Config details: ' + JSON.stringify(parsed, null, 2));
+                } else {
+                    updateStatus('No configuration found in storage', 'info');
+                    log('INFO: No configuration found in storage');
+                }
+            } catch (error) {
+                updateStatus('Error checking storage: ' + error.message, 'error');
+                log('ERROR: Failed to check storage - ' + error.message);
+            }
+        }
+
+        // Auto-check storage on page load
+        window.addEventListener('load', () => {
+            log('Page loaded, checking storage...');
+            checkStorage();
+        });
+    </script>
+</body>
+</html>

@@ -81,6 +81,254 @@
     --snap-enabled: 0;
     --alignment-gap: 10px;
     --guide-color: rgba(251, 191, 36, 0.6);
+    
+    /* Preview CSS Variables - fallback to live values by default */
+    --preview-primary-blue: var(--primary-blue);
+    --preview-primary-red: var(--primary-red);
+    --preview-accent-gold: var(--accent-gold);
+    --preview-text-white: var(--text-white);
+    --preview-text-dark: var(--text-dark);
+    --preview-nameplate-width: var(--nameplate-width);
+    --preview-nameplate-height: var(--nameplate-height);
+    --preview-scoreplate-width: var(--scoreplate-width);
+    --preview-scoreplate-height: var(--scoreplate-height);
+    --preview-round-plate-width: var(--round-plate-width);
+    --preview-round-plate-height: var(--round-plate-height);
+    --preview-nameplate-skew-angle: var(--nameplate-skew-angle);
+    --preview-scoreplate-skew-angle: var(--scoreplate-skew-angle);
+    --preview-round-nameplate-skew-angle: var(--round-nameplate-skew-angle);
+    --preview-font-main: var(--font-main);
+    --preview-font-size-name: var(--font-size-name);
+    --preview-font-size-score: var(--font-size-score);
+    --preview-font-size-round: var(--font-size-round);
+    --preview-font-weight-bold: var(--font-weight-bold);
+    --preview-font-weight-normal: var(--font-weight-normal);
+    --preview-player1-grad-start: var(--player1-grad-start);
+    --preview-player1-grad-stop: var(--player1-grad-stop);
+    --preview-player2-grad-start: var(--player2-grad-start);
+    --preview-player2-grad-stop: var(--player2-grad-stop);
+    --preview-scoreplate-grad-start: var(--scoreplate-grad-start);
+    --preview-scoreplate-grad-stop: var(--scoreplate-grad-stop);
+    --preview-roundplate-grad-start: var(--roundplate-grad-start);
+    --preview-roundplate-grad-stop: var(--roundplate-grad-stop);
+    --preview-round-text-color: var(--round-text-color);
+    --preview-border-accent: var(--border-accent);
+    --preview-border-hover: var(--border-hover);
+    
+    /* Additional preview fallbacks for variables used in design visuals */
+    --preview-background-overlay: var(--background-overlay);
+    --preview-background-transparent: var(--background-transparent);
+    --preview-hover-scale: var(--hover-scale);
+    --preview-gap-large: var(--gap-large);
+    --preview-gap-medium: var(--gap-medium);
+    --preview-gap-small: var(--gap-small);
+    --preview-z-background: var(--z-background);
+    --preview-z-content: var(--z-content);
+    --preview-z-overlay: var(--z-overlay);
+    --preview-z-dragging: var(--z-dragging);
+    --preview-z-resize-handle: var(--z-resize-handle);
+    --preview-z-control-panel: var(--z-control-panel);
+    --preview-drag-opacity: var(--drag-opacity);
+    --preview-drag-shadow: var(--drag-shadow);
+    --preview-grid-size: var(--grid-size);
+    --preview-snap-enabled: var(--snap-enabled);
+    --preview-alignment-gap: var(--alignment-gap);
+    --preview-guide-color: var(--guide-color);
+
+    /* Preview positioning variables */
+    --preview-player1-nameplate-x: var(--player1-nameplate-x);
+    --preview-player1-nameplate-y: var(--player1-nameplate-y);
+    --preview-player2-nameplate-x: var(--player2-nameplate-x);
+    --preview-player2-nameplate-y: var(--player2-nameplate-y);
+    --preview-player1-scoreplate-x: var(--player1-scoreplate-x);
+    --preview-player1-scoreplate-y: var(--player1-scoreplate-y);
+    --preview-player2-scoreplate-x: var(--player2-scoreplate-x);
+    --preview-player2-scoreplate-y: var(--player2-scoreplate-y);
+    --preview-round-nameplate-x: var(--round-nameplate-x);
+    --preview-round-nameplate-y: var(--round-nameplate-y);
+
+    /* Live positioning variables */
+    --player1-nameplate-x: 0px;
+    --player1-nameplate-y: 0px;
+    --player2-nameplate-x: 0px;
+    --player2-nameplate-y: 0px;
+    --player1-scoreplate-x: 0px;
+    --player1-scoreplate-y: 0px;
+    --player2-scoreplate-x: 0px;
+    --player2-scoreplate-y: 0px;
+    --round-nameplate-x: 0px;
+    --round-nameplate-y: 0px;
+}
+
+/* Preview Mode Classes */
+.preview-mode {
+    /* Visual indicator for preview mode */
+    position: relative;
+}
+
+.preview-mode::before {
+    content: 'PREVIEW MODE';
+    position: fixed;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 165, 0, 0.9);
+    color: #1f2937;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+    z-index: 10000;
+    pointer-events: none;
+    backdrop-filter: blur(5px);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 4px 15px rgba(255, 165, 0, 0.4);
+    animation: previewPulse 2s ease-in-out infinite;
+}
+
+@keyframes previewPulse {
+    0%, 100% {
+        opacity: 0.8;
+        transform: translateX(-50%) scale(1);
+    }
+    50% {
+        opacity: 1;
+        transform: translateX(-50%) scale(1.05);
+    }
+}
+
+/* Preview mode overrides - use preview variables when preview mode is active */
+.preview-mode .player-nameplate {
+    width: var(--preview-nameplate-width);
+    height: var(--preview-nameplate-height);
+    background: linear-gradient(135deg, var(--preview-player1-grad-start), var(--preview-player1-grad-stop));
+    border-color: var(--preview-border-accent);
+    --extra-transform: skew(var(--preview-nameplate-skew-angle));
+}
+
+.preview-mode .player-2 .player-nameplate {
+    background: linear-gradient(135deg, var(--preview-player2-grad-start), var(--preview-player2-grad-stop));
+    --extra-transform: skew(calc(-1 * var(--preview-nameplate-skew-angle)));
+}
+
+.preview-mode .player-name {
+    color: var(--preview-text-white);
+    font-size: var(--preview-font-size-name);
+    font-weight: var(--preview-font-weight-bold);
+    font-family: var(--preview-font-main);
+    transform: skew(calc(-1 * var(--preview-nameplate-skew-angle)));
+}
+
+.preview-mode .player-2 .player-name {
+    transform: skew(var(--preview-nameplate-skew-angle));
+}
+
+.preview-mode .score-plate {
+    width: var(--preview-scoreplate-width);
+    height: var(--preview-scoreplate-height);
+    background: linear-gradient(135deg, var(--preview-scoreplate-grad-start), var(--preview-scoreplate-grad-stop));
+    border-color: var(--preview-border-accent);
+    --extra-transform: skew(var(--preview-scoreplate-skew-angle));
+}
+
+.preview-mode .player-2 .score-plate {
+    --extra-transform: skew(calc(-1 * var(--preview-scoreplate-skew-angle)));
+}
+
+.preview-mode .score {
+    color: var(--preview-text-white);
+    font-size: var(--preview-font-size-score);
+    font-weight: var(--preview-font-weight-bold);
+    font-family: var(--preview-font-main);
+    transform: skew(calc(-1 * var(--preview-scoreplate-skew-angle)));
+}
+
+.preview-mode .player-2 .score {
+    transform: skew(var(--preview-scoreplate-skew-angle));
+}
+
+.preview-mode .round-nameplate {
+    width: var(--preview-round-plate-width);
+    height: var(--preview-round-plate-height);
+    background: linear-gradient(135deg, var(--preview-roundplate-grad-start), var(--preview-roundplate-grad-stop));
+}
+
+.preview-mode .round-text {
+    color: var(--preview-round-text-color);
+    font-size: calc(var(--preview-font-size-round) + 4px);
+    font-weight: var(--preview-font-weight-bold);
+    font-family: var(--preview-font-main);
+}
+
+.preview-mode .match-text {
+    color: var(--preview-round-text-color);
+    font-size: var(--preview-font-size-round);
+    font-weight: var(--preview-font-weight-normal);
+    font-family: var(--preview-font-main);
+}
+
+/* Preview mode positioning overrides */
+.preview-mode .player-1 .player-nameplate {
+    left: var(--preview-player1-nameplate-x) !important;
+    top: var(--preview-player1-nameplate-y) !important;
+}
+
+.preview-mode .player-2 .player-nameplate {
+    left: var(--preview-player2-nameplate-x) !important;
+    top: var(--preview-player2-nameplate-y) !important;
+}
+
+.preview-mode .player-1 .score-plate {
+    left: var(--preview-player1-scoreplate-x) !important;
+    top: var(--preview-player1-scoreplate-y) !important;
+}
+
+.preview-mode .player-2 .score-plate {
+    left: var(--preview-player2-scoreplate-x) !important;
+    top: var(--preview-player2-scoreplate-y) !important;
+}
+
+.preview-mode .round-nameplate {
+    left: var(--preview-round-nameplate-x) !important;
+    top: var(--preview-round-nameplate-y) !important;
+}
+
+/* Visual indicator for elements with preview changes */
+.preview-active {
+    position: relative;
+    border: 2px dashed rgba(255, 165, 0, 0.6) !important;
+    box-shadow: 0 0 15px rgba(255, 165, 0, 0.3) !important;
+}
+
+.preview-active::after {
+    content: '●';
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 16px;
+    height: 16px;
+    background: rgba(255, 165, 0, 0.9);
+    color: #1f2937;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    border: 2px solid #ffffff;
+    animation: previewDot 1.5s ease-in-out infinite;
+}
+
+@keyframes previewDot {
+    0%, 100% {
+        transform: scale(1);
+        opacity: 0.8;
+    }
+    50% {
+        transform: scale(1.2);
+        opacity: 1;
+    }
 }
 
 /* Body and HTML Base Styles - Optimized for 1920x1080 */

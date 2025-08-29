@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Communication</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f0f0f0;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .log {
+            background: #f8f8f8;
+            border: 1px solid #ccc;
+            padding: 10px;
+            height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        button {
+            margin: 5px;
+            padding: 8px 16px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        input, select {
+            margin: 5px;
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Debug Communication Test</h1>
+        
+        <div class="section">
+            <h3>1. Test localStorage Communication</h3>
+            <p>This simulates what the control panel does:</p>
+            <input type="text" id="testPlayer1" placeholder="Player 1 Name" value="Test Player 1">
+            <input type="number" id="testScore1" placeholder="Score" value="2">
+            <button onclick="testUpdate()">Update Match Data</button>
+            <button onclick="testRead()">Read Current Data</button>
+            <button onclick="clearLog()">Clear Log</button>
+        </div>
+        
+        <div class="section">
+            <h3>2. Storage Event Listener</h3>
+            <p>This simulates what the main overlay does:</p>
+            <div id="storageLog" class="log"></div>
+        </div>
+        
+        <div class="section">
+            <h3>3. Current localStorage Content</h3>
+            <div id="currentData" class="log"></div>
+            <button onclick="refreshData()">Refresh Data</button>
+        </div>
+        
+        <div class="section">
+            <h3>4. Manual Test</h3>
+            <p>Test if storage events work in this browser context:</p>
+            <button onclick="testStorageEvent()">Trigger Storage Event</button>
+            <button onclick="testDirectUpdate()">Direct Update (no event)</button>
+        </div>
+    </div>
+
+    <script>
+        let logCount = 0;
+        
+        function log(message, elementId = 'storageLog') {
+            const logElement = document.getElementById(elementId);
+            const timestamp = new Date().toLocaleTimeString();
+            logElement.innerHTML += `[${timestamp}] ${message}\n`;
+            logElement.scrollTop = logElement.scrollHeight;
+            console.log(message);
+        }
+        
+        function clearLog() {
+            document.getElementById('storageLog').innerHTML = '';
+            logCount = 0;
+        }
+        
+        function testUpdate() {
+            const player1 = document.getElementById('testPlayer1').value;
+            const score1 = parseInt(document.getElementById('testScore1').value);
+            
+            try {
+                const currentConfig = localStorage.getItem('sf6-overlay-config');
+                let config = currentConfig ? JSON.parse(currentConfig) : {};
+                
+                config.matchData = {
+                    ...config.matchData,
+                    player1Name: player1,
+                    player1Score: score1,
+                    timestamp: Date.now()
+                };
+                
+                localStorage.setItem('sf6-overlay-config', JSON.stringify(config));
+                log(`✅ Updated localStorage with: ${player1} (${score1})`);
+                refreshData();
+            } catch (error) {
+                log(`❌ Error updating: ${error.message}`);
+            }
+        }
+        
+        function testRead() {
+            try {
+                const config = localStorage.getItem('sf6-overlay-config');
+                if (config) {
+                    const parsed = JSON.parse(config);
+                    log(`📖 Current data: ${JSON.stringify(parsed.matchData || {}, null, 2)}`);
+                } else {
+                    log(`📖 No data found in localStorage`);
+                }
+            } catch (error) {
+                log(`❌ Error reading: ${error.message}`);
+            }
+        }
+        
+        function refreshData() {
+            try {
+                const config = localStorage.getItem('sf6-overlay-config');
+                const dataElement = document.getElementById('currentData');
+                if (config) {
+                    const parsed = JSON.parse(config);
+                    dataElement.innerHTML = JSON.stringify(parsed, null, 2);
+                } else {
+                    dataElement.innerHTML = 'No data found';
+                }
+            } catch (error) {
+                document.getElementById('currentData').innerHTML = `Error: ${error.message}`;
+            }
+        }
+        
+        function testStorageEvent() {
+            // This should trigger the storage event listener
+            const testKey = 'test-storage-event';
+            const testValue = `test-value-${Date.now()}`;
+            localStorage.setItem(testKey, testValue);
+            log(`🔔 Triggered storage event with key: ${testKey}`);
+        }
+        
+        function testDirectUpdate() {
+            // This updates localStorage but won't trigger storage event in same context
+            const testKey = 'test-direct-update';
+            const testValue = `direct-value-${Date.now()}`;
+            localStorage.setItem(testKey, testValue);
+            log(`📝 Direct update (no event): ${testKey} = ${testValue}`);
+        }
+        
+        // Listen for storage events (simulates main overlay behavior)
+        window.addEventListener('storage', (e) => {
+            logCount++;
+            log(`🔔 Storage event #${logCount}: key="${e.key}", newValue="${e.newValue}", oldValue="${e.oldValue}"`);
+            
+            if (e.key === 'sf6-overlay-config') {
+                try {
+                    const config = JSON.parse(e.newValue || '{}');
+                    if (config.matchData) {
+                        log(`✅ Match data detected: ${JSON.stringify(config.matchData)}`);
+                    }
+                } catch (error) {
+                    log(`❌ Error parsing config: ${error.message}`);
+                }
+            }
+        });
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            log('🚀 Debug page loaded');
+            refreshData();
+            
+            // Test if we can read/write localStorage
+            try {
+                localStorage.setItem('debug-test', 'test-value');
+                const testValue = localStorage.getItem('debug-test');
+                if (testValue === 'test-value') {
+                    log('✅ localStorage is working');
+                } else {
+                    log('❌ localStorage read/write test failed');
+                }
+            } catch (error) {
+                log(`❌ localStorage error: ${error.message}`);
+            }
+        });
+    </script>
+</body>
+</html>

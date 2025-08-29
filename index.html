@@ -7,16 +7,16 @@
     <link rel="stylesheet" href="styles.css">
     <!-- OPTIMIZATION: Conditional test styles loading -->
     <script>
-        // Only load test styles if in development/test mode
-        if (window.location.search.includes('test=true') || 
-            window.location.hostname === 'localhost' || 
-            window.location.hostname === '127.0.0.1') {
+        // Only load test styles if explicitly requested via URL parameter
+        if (window.location.search.includes('test=true')) {
             const testStyles = document.createElement('link');
             testStyles.rel = 'stylesheet';
             testStyles.href = 'test-styles.css';
             document.head.appendChild(testStyles);
         }
     </script>
+    <!-- OBS Configuration Loader -->
+    <script src="obs-config-loader.js"></script>
 </head>
 <body>
     <!-- Mode Toggle -->
@@ -323,10 +323,10 @@
             <div class="control-group">
                 <div class="control-group-title">Configuration</div>
                 <div class="form-row">
-                    <button type="button" class="form-input" id="saveConfig" style="background: #059669; color: white; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; font-size: 12px;">Save Layout</button>
+                    <button type="button" class="form-input" id="saveConfig" style="background: #059669; color: white; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; font-size: 12px;">Save Design</button>
                 </div>
                 <div class="form-row">
-                    <button type="button" class="form-input" id="loadConfig" style="background: #2563eb; color: white; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; font-size: 12px;">Load Layout</button>
+                    <button type="button" class="form-input" id="loadConfig" style="background: #2563eb; color: white; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; font-size: 12px;">Load Design</button>
                 </div>
                 <div class="form-row">
                     <button type="button" class="form-input" id="exportConfig" style="background: #7c3aed; color: white; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; font-size: 12px;">Export JSON</button>

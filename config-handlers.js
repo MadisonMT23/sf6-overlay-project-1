@@ -31,13 +31,27 @@ document.addEventListener('DOMContentLoaded', () => {
     // Save configuration button
     const saveConfigBtn = document.getElementById('saveConfig');
     if (saveConfigBtn) {
-        saveConfigBtn.addEventListener('click', () => {
+        saveConfigBtn.addEventListener('click', async () => {
             if (window.configManager) {
-                window.configManager.saveConfiguration();
-                saveConfigBtn.textContent = 'Saved!';
-                setTimeout(() => {
-                    saveConfigBtn.textContent = 'Save Layout';
-                }, 2000);
+                // Check if preview mode is active
+                const isPreviewActive = window.previewManager && window.previewManager.isActive();
+                if (isPreviewActive) {
+                    saveConfigBtn.textContent = 'Committing...';
+                }
+                
+                try {
+                    const result = await window.configManager.saveConfiguration();
+                    saveConfigBtn.textContent = 'Design Saved!';
+                    setTimeout(() => {
+                        saveConfigBtn.textContent = 'Save Design';
+                    }, 2000);
+                } catch (error) {
+                    console.error('Failed to save design:', error);
+                    saveConfigBtn.textContent = 'Error!';
+                    setTimeout(() => {
+                        saveConfigBtn.textContent = 'Save Design';
+                    }, 2000);
+                }
             }
         });
     }
@@ -48,9 +62,9 @@ document.addEventListener('DOMContentLoaded', () => {
         loadConfigBtn.addEventListener('click', () => {
             if (window.configManager) {
                 const success = window.configManager.loadConfiguration();
-                loadConfigBtn.textContent = success ? 'Loaded!' : 'No Config';
+                loadConfigBtn.textContent = success ? 'Design Loaded!' : 'No Config';
                 setTimeout(() => {
-                    loadConfigBtn.textContent = 'Load Layout';
+                    loadConfigBtn.textContent = 'Load Design';
                 }, 2000);
             }
         });

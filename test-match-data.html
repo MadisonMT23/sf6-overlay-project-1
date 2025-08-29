@@ -70,12 +70,38 @@
             <div class="json-display" id="sampleMatchData"></div>
             <button class="test-button" onclick="loadSampleData()">Load Sample Data</button>
         </div>
+
+        <div class="test-section">
+            <h3>Preview Mode Integration Test</h3>
+            <p>Test that match data updates work independently of preview mode:</p>
+            <button class="test-button" onclick="testPreviewModeIntegration()">Test Preview + Match Data</button>
+            <div id="previewTestResults" class="json-display" style="display:none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>Design Preview Variables Test</h3>
+            <p>Test that preview variables don't affect live CSS values:</p>
+            <button class="test-button" onclick="testDesignPreviewVariables()">Test Design Preview Variables</button>
+            <div id="designPreviewTestResults" class="json-display" style="display:none;"></div>
+        </div>
     </div>
 
     <script src="script.js"></script>
     <script>
+        // Helper function to wait for managers to be available
+        async function waitForManagers(timeout = 1000) {
+            const startTime = Date.now();
+            while (Date.now() - startTime < timeout) {
+                if (window.matchManager && window.previewManager) {
+                    return true;
+                }
+                await new Promise(resolve => setTimeout(resolve, 10));
+            }
+            throw new Error('Managers not available within timeout');
+        }
+
         // Wait for the page to load and MatchManager to be available
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
             // Initialize test data
             const sampleData = {
                 "version": "1.0",
@@ -109,32 +135,49 @@
             
             document.getElementById('sampleMatchData').textContent = JSON.stringify(sampleData, null, 2);
             
-            // Update current match data display
-            updateMatchData();
+            // Wait for managers to be available before running tests
+            try {
+                await waitForManagers();
+                // Update current match data display
+                updateMatchData();
+            } catch (error) {
+                console.error('Failed to wait for managers:', error);
+            }
         });
 
-        function updateMatchData() {
-            if (window.matchManager) {
+        async function updateMatchData() {
+            try {
+                await waitForManagers();
                 const matchData = window.matchManager.getMatchData();
                 document.getElementById('currentMatchData').textContent = JSON.stringify(matchData, null, 2);
+            } catch (error) {
+                console.error('Failed to update match data:', error);
+                document.getElementById('currentMatchData').textContent = 'Error: Managers not available';
             }
         }
 
-        function resetMatchData() {
-            if (window.matchManager) {
+        async function resetMatchData() {
+            try {
+                await waitForManagers();
                 window.matchManager.resetMatch();
-                updateMatchData();
+                await updateMatchData();
+            } catch (error) {
+                console.error('Failed to reset match data:', error);
             }
         }
 
-        function testSaveMatchData() {
-            if (window.matchManager) {
-                const success = window.matchManager.saveMatchData();
+        async function testSaveMatchData() {
+            try {
+                await waitForManagers();
+                const success = await window.matchManager.saveMatchData();
                 if (success) {
                     alert('Match data saved successfully! Check your downloads folder.');
                 } else {
                     alert('Failed to save match data.');
                 }
+            } catch (error) {
+                console.error('Failed to save match data:', error);
+                alert('Failed to save match data: ' + error.message);
             }
         }
 
@@ -142,68 +185,176 @@
             document.getElementById('testFileInput').click();
         }
 
-        function loadSampleData() {
-            const sampleData = {
-                "version": "1.0",
-                "currentMatch": {
-                    "player1": {
-                        "name": "Daigo Umehara",
-                        "score": 2,
-                        "character": "Ryu",
-                        "team": "Team Beast"
-                    },
-                    "player2": {
-                        "name": "Tokido",
-                        "score": 1,
-                        "character": "Akuma",
-                        "team": "Team Liquid"
-                    },
-                    "round": {
-                        "name": "Grand Finals",
-                        "match": "Game 3",
-                        "currentGame": 3,
-                        "bestOf": 5
-                    },
-                    "tournament": {
-                        "name": "EVO 2024",
-                        "event": "Street Fighter 6",
-                        "date": "2024-07-15"
-                    },
-                    "timestamp": "2024-07-15T20:30:00Z"
-                }
-            };
+        async function loadSampleData() {
+            try {
+                await waitForManagers();
+                const sampleData = {
+                    "version": "1.0",
+                    "currentMatch": {
+                        "player1": {
+                            "name": "Daigo Umehara",
+                            "score": 2,
+                            "character": "Ryu",
+                            "team": "Team Beast"
+                        },
+                        "player2": {
+                            "name": "Tokido",
+                            "score": 1,
+                            "character": "Akuma",
+                            "team": "Team Liquid"
+                        },
+                        "round": {
+                            "name": "Grand Finals",
+                            "match": "Game 3",
+                            "currentGame": 3,
+                            "bestOf": 5
+                        },
+                        "tournament": {
+                            "name": "EVO 2024",
+                            "event": "Street Fighter 6",
+                            "date": "2024-07-15"
+                        },
+                        "timestamp": "2024-07-15T20:30:00Z"
+                    }
+                };
 
-            // Create a file from the sample data
-            const blob = new Blob([JSON.stringify(sampleData, null, 2)], { type: 'application/json' });
-            const file = new File([blob], 'sample-match-data.json', { type: 'application/json' });
+                // Create a file from the sample data
+                const blob = new Blob([JSON.stringify(sampleData, null, 2)], { type: 'application/json' });
+                const file = new File([blob], 'sample-match-data.json', { type: 'application/json' });
 
-            if (window.matchManager) {
-                window.matchManager.loadMatchData(file)
-                    .then(() => {
-                        updateMatchData();
-                        alert('Sample data loaded successfully!');
-                    })
-                    .catch((error) => {
-                        alert('Failed to load sample data: ' + error.message);
-                    });
+                await window.matchManager.loadMatchData(file);
+                await updateMatchData();
+                alert('Sample data loaded successfully!');
+            } catch (error) {
+                console.error('Failed to load sample data:', error);
+                alert('Failed to load sample data: ' + error.message);
             }
         }
 
         // Set up file input handler
-        document.getElementById('testFileInput').addEventListener('change', (e) => {
+        document.getElementById('testFileInput').addEventListener('change', async (e) => {
             const file = e.target.files[0];
-            if (file && window.matchManager) {
-                window.matchManager.loadMatchData(file)
-                    .then(() => {
-                        updateMatchData();
-                        alert('Match data loaded successfully!');
-                    })
-                    .catch((error) => {
-                        alert('Failed to load match data: ' + error.message);
-                    });
+            if (file) {
+                try {
+                    await waitForManagers();
+                    await window.matchManager.loadMatchData(file);
+                    await updateMatchData();
+                    alert('Match data loaded successfully!');
+                } catch (error) {
+                    console.error('Failed to load match data:', error);
+                    alert('Failed to load match data: ' + error.message);
+                }
             }
             e.target.value = ''; // Reset file input
         });
+
+        async function testPreviewModeIntegration() {
+            try {
+                await waitForManagers();
+                const results = [];
+                
+                // Test 1: Enable preview mode
+                if (window.previewManager) {
+                    window.previewManager.enablePreview();
+                    results.push('✓ Preview mode enabled');
+                } else {
+                    results.push('✗ PreviewManager not available');
+                }
+                
+                // Test 2: Update match data while in preview mode
+                if (window.matchManager) {
+                    const originalName = window.matchManager.player1Name;
+                    window.matchManager.setPlayer1Name('Test Player');
+                    const newName = window.matchManager.player1Name;
+                    
+                    if (newName === 'Test Player') {
+                        results.push('✓ Match data updates work in preview mode');
+                    } else {
+                        results.push('✗ Match data updates failed in preview mode');
+                    }
+                    
+                    // Restore original name
+                    window.matchManager.setPlayer1Name(originalName);
+                }
+                
+                // Test 3: Check DOM updates
+                const displayElement = document.getElementById('player1NameDisplay');
+                if (displayElement && displayElement.textContent) {
+                    results.push('✓ DOM updates working');
+                } else {
+                    results.push('✗ DOM updates not working');
+                }
+                
+                // Test 4: Disable preview mode
+                if (window.previewManager) {
+                    window.previewManager.disablePreview();
+                    results.push('✓ Preview mode disabled');
+                }
+                
+                // Display results
+                const resultsDiv = document.getElementById('previewTestResults');
+                resultsDiv.textContent = results.join('\n');
+                resultsDiv.style.display = 'block';
+            } catch (error) {
+                console.error('Failed to run preview mode integration test:', error);
+                const resultsDiv = document.getElementById('previewTestResults');
+                resultsDiv.textContent = 'Error: ' + error.message;
+                resultsDiv.style.display = 'block';
+            }
+        }
+
+        async function testDesignPreviewVariables() {
+            try {
+                await waitForManagers();
+                const results = [];
+                
+                // Test 1: Get initial live value
+                const initialValue = getComputedStyle(document.documentElement).getPropertyValue('--player1-grad-start').trim();
+                results.push(`Initial live value: ${initialValue}`);
+                
+                // Test 2: Enable preview mode
+                if (window.previewManager) {
+                    window.previewManager.enablePreview();
+                    results.push('✓ Preview mode enabled');
+                }
+                
+                // Test 3: Set preview value
+                const testValue = '#ff0000';
+                window.previewManager.set('--player1-grad-start', testValue);
+                results.push(`✓ Preview value set to: ${testValue}`);
+                
+                // Test 4: Check that live value is unchanged
+                const liveValueAfterPreview = getComputedStyle(document.documentElement).getPropertyValue('--player1-grad-start').trim();
+                if (liveValueAfterPreview === initialValue) {
+                    results.push('✓ Live value unchanged after preview set');
+                } else {
+                    results.push(`✗ Live value changed: ${liveValueAfterPreview} (expected: ${initialValue})`);
+                }
+                
+                // Test 5: Disable preview mode
+                window.previewManager.disablePreview();
+                results.push('✓ Preview mode disabled');
+                
+                // Test 6: Check that live value is still unchanged
+                const liveValueAfterDisable = getComputedStyle(document.documentElement).getPropertyValue('--player1-grad-start').trim();
+                if (liveValueAfterDisable === initialValue) {
+                    results.push('✓ Live value unchanged after preview disabled');
+                } else {
+                    results.push(`✗ Live value changed after disable: ${liveValueAfterDisable} (expected: ${initialValue})`);
+                }
+                
+                // Display results
+                const resultsDiv = document.getElementById('designPreviewTestResults');
+                resultsDiv.textContent = results.join('\n');
+                resultsDiv.style.display = 'block';
+                
+            } catch (error) {
+                console.error('Failed to run design preview variables test:', error);
+                const resultsDiv = document.getElementById('designPreviewTestResults');
+                resultsDiv.textContent = 'Error: ' + error.message;
+                resultsDiv.style.display = 'block';
+            }
+        }
     </script>
 </body>
 </html>

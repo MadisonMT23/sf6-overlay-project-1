@@ -3,18 +3,18 @@
   "currentMatch": {
     "player1": {
       "name": "Madikun",
-      "score": 3,
+      "score": 5,
       "character": "",
       "team": ""
     },
     "player2": {
       "name": "Couch_T",
-      "score": 1,
+      "score": 3,
       "character": "",
       "team": ""
     },
     "round": {
-      "name": "Winners Finals",
+      "name": "Pools",
       "match": "Game 1",
       "currentGame": 1,
       "bestOf": 3
@@ -22,8 +22,8 @@
     "tournament": {
       "name": "",
       "event": "",
-      "date": "2025-08-27"
+      "date": "2025-08-28"
     },
-    "timestamp": "2025-08-27T10:19:59.491Z"
+    "timestamp": "2025-08-29T00:14:05.794Z"
   }
 }

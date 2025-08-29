@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SF6 Overlay - Config Transfer Tool</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #1a1a1a;
+            color: #fff;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .section {
+            background: #2a2a2a;
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #444;
+        }
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #667eea;
+        }
+        .subtitle {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #60a5fa;
+        }
+        .button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 10px 5px;
+            font-size: 14px;
+        }
+        .button:hover {
+            background: #5a67d8;
+        }
+        .button.success {
+            background: #10b981;
+        }
+        .button.success:hover {
+            background: #059669;
+        }
+        .button.warning {
+            background: #f59e0b;
+        }
+        .button.warning:hover {
+            background: #d97706;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .status.success {
+            background: #065f46;
+            border: 1px solid #10b981;
+        }
+        .status.error {
+            background: #7f1d1d;
+            border: 1px solid #ef4444;
+        }
+        .status.info {
+            background: #1e3a8a;
+            border: 1px solid #3b82f6;
+        }
+        .config-display {
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 4px;
+            border: 1px solid #555;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+        .step {
+            background: #333;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+            border-left: 4px solid #667eea;
+        }
+        .step-number {
+            font-weight: bold;
+            color: #667eea;
+        }
+        .instructions {
+            background: #1e3a8a;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .instructions ol {
+            margin: 0;
+            padding-left: 20px;
+        }
+        .instructions li {
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">🔄 SF6 Overlay Configuration Transfer Tool</h1>
+        
+        <div class="instructions">
+            <h2 class="subtitle">How to Transfer Configuration from Browser to OBS</h2>
+            <ol>
+                <li><strong>Step 1:</strong> In your regular browser, use the "Export Configuration" button below</li>
+                <li><strong>Step 2:</strong> Copy the configuration text that appears</li>
+                <li><strong>Step 3:</strong> In OBS, add this page as a browser source: <code>http://localhost:3001/config-transfer.html</code></li>
+                <li><strong>Step 4:</strong> In the OBS browser source, paste the configuration and click "Import Configuration"</li>
+                <li><strong>Step 5:</strong> Switch your OBS browser source back to the main overlay: <code>http://localhost:3001/</code></li>
+            </ol>
+        </div>
+
+        <div class="section">
+            <h2 class="subtitle">Step 1: Export Configuration (Do this in your regular browser)</h2>
+            <p>Click the button below to export your current configuration:</p>
+            <button class="button" onclick="exportConfiguration()">📤 Export Configuration</button>
+            <button class="button warning" onclick="clearConfiguration()">🗑️ Clear Configuration</button>
+            
+            <div id="exportStatus" class="status" style="display: none;"></div>
+            <div id="configDisplay" class="config-display" style="display: none;"></div>
+        </div>
+
+        <div class="section">
+            <h2 class="subtitle">Step 2: Import Configuration (Do this in OBS browser source)</h2>
+            <p>Paste your configuration below and click import:</p>
+            <textarea id="importConfig" placeholder="Paste your configuration here..." style="width: 100%; height: 200px; background: #1a1a1a; color: #fff; border: 1px solid #555; border-radius: 4px; padding: 10px; font-family: monospace; font-size: 12px;"></textarea>
+            <br><br>
+            <button class="button success" onclick="importConfiguration()">📥 Import Configuration</button>
+            <button class="button" onclick="clearImport()">🗑️ Clear Import</button>
+            
+            <div id="importStatus" class="status" style="display: none;"></div>
+        </div>
+
+        <div class="section">
+            <h2 class="subtitle">Current Configuration Status</h2>
+            <div id="configStatus" class="status info">
+                <strong>localStorage Available:</strong> <span id="localStorageStatus">Checking...</span><br>
+                <strong>Saved Configuration:</strong> <span id="savedConfigStatus">Checking...</span><br>
+                <strong>Configuration Version:</strong> <span id="configVersionStatus">Checking...</span><br>
+                <strong>Last Saved:</strong> <span id="lastSavedStatus">Checking...</span>
+            </div>
+            <button class="button" onclick="checkConfiguration()">🔄 Refresh Status</button>
+        </div>
+
+        <div class="section">
+            <h2 class="subtitle">Quick Actions</h2>
+            <button class="button" onclick="openMainOverlay()">🏠 Open Main Overlay</button>
+            <button class="button" onclick="openDiagnostic()">🔍 Open Diagnostic Tool</button>
+            <button class="button" onclick="forceRefresh()">🔄 Force Refresh</button>
+        </div>
+
+        <div class="section">
+            <h2 class="subtitle">Troubleshooting</h2>
+            <div class="step">
+                <div class="step-number">Problem: Configuration not importing</div>
+                <p>Make sure you're pasting the complete JSON configuration. Check that the text starts with <code>{</code> and ends with <code>}</code>.</p>
+            </div>
+            <div class="step">
+                <div class="step-number">Problem: OBS still showing old configuration</div>
+                <p>After importing, refresh the OBS browser source or restart OBS completely.</p>
+            </div>
+            <div class="step">
+                <div class="step-number">Problem: localStorage not working in OBS</div>
+                <p>Some OBS versions have localStorage restrictions. Try using the URL parameter method instead.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showStatus(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `status ${type}`;
+            element.style.display = 'block';
+        }
+
+        function checkConfiguration() {
+            const localStorageAvailable = typeof(Storage) !== "undefined";
+            const savedConfig = localStorage.getItem('sf6-overlay-config');
+            const configExists = savedConfig !== null;
+            
+            let configVersion = 'N/A';
+            let lastSaved = 'N/A';
+            
+            if (configExists) {
+                try {
+                    const config = JSON.parse(savedConfig);
+                    configVersion = config.version || 'Unknown';
+                    lastSaved = config.timestamp ? new Date(config.timestamp).toLocaleString() : 'Unknown';
+                } catch (e) {
+                    configVersion = 'Error';
+                }
+            }
+            
+            document.getElementById('localStorageStatus').textContent = localStorageAvailable ? 'YES' : 'NO';
+            document.getElementById('savedConfigStatus').textContent = configExists ? 'YES' : 'NO';
+            document.getElementById('configVersionStatus').textContent = configVersion;
+            document.getElementById('lastSavedStatus').textContent = lastSaved;
+        }
+
+        function exportConfiguration() {
+            const config = localStorage.getItem('sf6-overlay-config');
+            if (config) {
+                try {
+                    const parsedConfig = JSON.parse(config);
+                    const formattedConfig = JSON.stringify(parsedConfig, null, 2);
+                    
+                    document.getElementById('configDisplay').textContent = formattedConfig;
+                    document.getElementById('configDisplay').style.display = 'block';
+                    
+                    showStatus('exportStatus', '✅ Configuration exported successfully! Copy the text above and paste it in OBS.', 'success');
+                } catch (e) {
+                    showStatus('exportStatus', '❌ Error formatting configuration: ' + e.message, 'error');
+                }
+            } else {
+                showStatus('exportStatus', '⚠️ No configuration found to export. Save some settings first in the main overlay.', 'error');
+            }
+        }
+
+        function importConfiguration() {
+            const configText = document.getElementById('importConfig').value.trim();
+            if (!configText) {
+                showStatus('importStatus', '⚠️ Please paste a configuration first.', 'error');
+                return;
+            }
+            
+            try {
+                const config = JSON.parse(configText);
+                
+                // Validate the configuration structure
+                if (!config.version || !config.positions || !config.cssProperties) {
+                    showStatus('importStatus', '❌ Invalid configuration format. Make sure you copied the complete configuration.', 'error');
+                    return;
+                }
+                
+                // Save to localStorage
+                localStorage.setItem('sf6-overlay-config', JSON.stringify(config));
+                
+                showStatus('importStatus', '✅ Configuration imported successfully! You can now switch back to the main overlay.', 'success');
+                
+                // Update status
+                checkConfiguration();
+                
+            } catch (e) {
+                showStatus('importStatus', '❌ Error importing configuration: ' + e.message, 'error');
+            }
+        }
+
+        function clearConfiguration() {
+            if (confirm('Are you sure you want to clear the current configuration?')) {
+                localStorage.removeItem('sf6-overlay-config');
+                showStatus('exportStatus', '🗑️ Configuration cleared.', 'info');
+                checkConfiguration();
+            }
+        }
+
+        function clearImport() {
+            document.getElementById('importConfig').value = '';
+            document.getElementById('importStatus').style.display = 'none';
+        }
+
+        function openMainOverlay() {
+            window.open('http://localhost:3001/', '_blank');
+        }
+
+        function openDiagnostic() {
+            window.open('http://localhost:3001/obs-diagnostic.html', '_blank');
+        }
+
+        function forceRefresh() {
+            const currentUrl = new URL(window.location.href);
+            currentUrl.searchParams.set('_t', Date.now());
+            window.location.href = currentUrl.toString();
+        }
+
+        // Initialize
+        window.addEventListener('load', () => {
+            checkConfiguration();
+        });
+    </script>
+</body>
+</html>
